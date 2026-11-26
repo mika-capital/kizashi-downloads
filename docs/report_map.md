@@ -1,0 +1,92 @@
+# 報告書の図表と出力ファイルの対応
+
+報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月25日、29頁）。
+頁は報告書PDFの頁番号。出力はすべて `results/` 以下（照合用の参照値は `expected/` 以下、同じ構成）。
+
+## 図表ごとの対応
+
+| 頁 | 図表 | 内容 | 出力ファイル | 関数 |
+|---|---|---|---|---|
+| 2–3 | 要約 | 主要な数値（16倍、523人、年1.6回、452〜1,356万円、1.4pt） | 下記の各ファイル | — |
+| 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
+| 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
+| 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
+| 6 | 点検表 | 記録数・不明件数・不一致件数 | `bank/audit.csv` | `run_analysis()` |
+| 7 | 図表5・6 | 全体の比と同じ時期で比べた比（マンテル・ヘンツェル法） | `bank/mh_risk_ratio.csv`、`robustness/contact_mh.csv`、`bank/audit.csv` | `mh_ratio()` |
+| 8 | 図表7 | 仮説と判定（結果は各分析の出力を引用） | 各ファイル | — |
+| 10 | 図表10 | 三つの名簿の年齢層別選定率 | `robustness/roster_age_rates3.csv` | `roster_options()` |
+| 10 | 図表11 | 三つの名簿の構成 | `robustness/roster_profile3.csv`、`robustness/roster_overlap3.csv` | `roster_options()` |
+| 11 | 図表12 | 後続記録で見つけた保有者の差と95%区間 | `bank/forward_totals.csv`、`robustness/forward_bootstrap.csv` | `validate_forward()`、`forward_bootstrap()` |
+| 11 | 図表13 | 名簿の安定性（推定し直しのばらつき）と時期補正による入れ替わり | `robustness/roster_stability.csv` | `roster_stability()` |
+| 12 | 図表14 | 三つの名簿の評価 | `bank/forward_totals.csv`、`robustness/*`、`bank/period_sensitivity.csv` | — |
+| 12 | 本文 | 入れ替わる層での予約率比較の検出力 | `planning/roster_test_power.csv` | `roster_test_power()` |
+| 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
+| 14 | 図表17 | 登録者1人あたりの「その時」と現行の案内回数 | `planning/moment_supply.csv`、`planning/economics_checks.csv` | `moment_supply()` |
+| 14 | 図表18 | 月別の「その時」（1支店） | `planning/monthly_load.csv` | `monthly_load()` |
+| 15 | 図表19 | 回答率×予約率と上乗せ手数料 | `planning/economics_response_grid.csv` | `economics_v2()` |
+| 15 | 図表20 | 4,320万円からの照合 | `operations/economics_base.csv`、`planning/economics_reconcile.csv`、`planning/economics_needed.csv` | `economics()`、`economics_v2()` |
+| 15 | 本文 | 特典の上限、前提の点検（年14.5%） | `planning/economics_needed.csv`、`planning/economics_checks.csv` | `economics_v2()` |
+| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv` | `pilot_power()` |
+| 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
+| 23 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
+| 23 | 付表B-2 | 推定時の区間数を変えたときの入れ替わり | `bank/period_sensitivity.csv` | `run_analysis()` |
+| 24 | 付表C-1 | 前提の一覧 | `inputs/assumptions.csv`（入力） | `read_assumptions()` |
+
+図表2・8・9・22〜26・28・29、付表A-1・D-1・D-2・E-1・F-1 は、分析の出力ではなく設計・計画・記録の表である。
+
+## 列の定義
+
+### results/bank/（`R/01_roster_analysis.R`、発表時の分析）
+
+| ファイル | 列 |
+|---|---|
+| `audit.csv` | `metric`・`value`。records、holders、nonholders、unknown_channel、unknown_income、history_disagreement（定期預金と前期接触の不一致）、nonholders_contacted_3plus、rate_contact1／3plus、first4500_rate／last4500_rate、last4500_share_age60／age30to59 |
+| `period20.csv` | `block`（1〜20）、`records`、`holders`、`rate` |
+| `mh_risk_ratio.csv` | `crude_rr`（全体の比）、`mh_rr`（同じ区間で比べた比）、`lower95`／`upper95`、`usable_blocks`、`comparison` |
+| `roster.csv` | `version`、`slots`、`common`、`left`（補正前だけ）、`entered`（補正後だけ） |
+| `roster_profile.csv` | `version`、`group`（common／left／entered）、`records`、`age30to59_share`、`high_income_share`、`balance_median_yen` |
+| `forward_windows.csv` | `version`、`train_end`、`share`、`selected`、`unadjusted`、`adjusted`、`diff`（後続4,500件ごと） |
+| `forward_totals.csv` | 上記の4窓合計 |
+| `model_comparison.csv` | 6項目版からの入れ替わりと、上位10%で見つけた保有者 |
+| `age_selection.csv` | `version`、`age_band`、`eligible`、`selected`、`selected_pct`（%） |
+| `period_sensitivity.csv` | `fit_blocks`（推定時の区間数）、`quota_blocks`（配分は20で固定）、`entered`、`entered_pct`（%） |
+
+モデル名：`original8`（分析用8項目）、`initial6`（初回の案内で使える6項目）、`no_marital`（婚姻を除く5項目）、`no_age_marital`（年齢・婚姻を除く4項目＝推奨）。
+
+### results/operations/（`R/02_operations.R`、発表時の試算）
+
+| ファイル | 列 |
+|---|---|
+| `practice_scenes.csv` | `scene`、`n_same_people`、`yes`／`later`／`no`（人数）、`*_pct`（%） |
+| `practice_overview.csv` | 回答者数、延べ回答、三種の回答の合計、登録人数、組み合わせの種類 |
+| `economics_base.csv` | 旧方式・新方式・増分の案内・予約・初回購入者・購入額・販売手数料（円） |
+| `economics_sensitivity.csv` | 発表時の感度表（`utilisation`×`purchase_per_booking`、円と万円） |
+| `economics_thresholds.csv` | 発表時の損益分岐など |
+
+### results/robustness/（`R/03_robustness.R`）
+
+| ファイル | 列 |
+|---|---|
+| `roster_profile3.csv` | 名簿（current6／adjusted6／adjusted4）ごとの年齢構成・所得「高」・預金残高中央値・ローン |
+| `roster_age_rates3.csv` | 名簿×年齢層の `eligible`、`selected`、`selected_pct`（%） |
+| `roster_overlap3.csv` | 名簿の組ごとの `common`、`left`、`entered`、`entered_pct`（%）、入れ替わる層の年齢構成 |
+| `forward_compare.csv` | 選定率×名簿の組ごとの保有者数、差、片方だけが選んだ記録の件数と保有者、近似95%区間 |
+| `forward_bootstrap.csv` | 区間内の復元抽出（既定1,000回）による差の平均と95%区間、`share_positive` |
+| `roster_stability.csv` | 復元抽出（既定200回）で推定し直したときの入れ替わり人数の中央値と95%範囲 |
+| `contact_rates.csv`・`contact_mh.csv` | 今期の接触回数別の保有率、3回以上／1回の比 |
+| `period_age.csv` | 区間別の保有率と年齢構成 |
+
+### results/planning/（`R/04_planning.R`）
+
+| ファイル | 列 |
+|---|---|
+| `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`venue_yes_share`、`moments_per_registrant`、合計 |
+| `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階 |
+| `economics_response_grid.csv` | `response`×`booking_at_moment` の `moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
+| `economics_needed.csv` | 予約率ごとの、4,320万円に必要な回答率、全員回答時の上乗せ、登録者1人あたりの上乗せ（特典の上限） |
+| `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金の利ざやとの比較 |
+| `monthly_load.csv` | 回答率ごとの月別件数（1支店）と案内枠 |
+| `pilot_expected_effects.csv` | 回答率×予約率ごとの想定効果（招待者あたり、6・12か月） |
+| `pilot_mde.csv` | 設計ごとの見分けられる最小の差（`horizon_months`、`baseline`、`icc`） |
+| `pilot_response_precision.csv` | 8支店で招待した人数での回答率の95%区間の半幅 |
+| `roster_test_power.csv` | 入れ替わる層に一度ずつ案内したときに見分けられる予約率の差 |

@@ -1,0 +1,12 @@
+# 授業配布データは再配布しない
+data/*.csv
+# 実行結果（expected/ は照合用に残す）
+results/
+# R・Python・OS の一時ファイル
+.Rhistory
+.RData
+.Rproj.user/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

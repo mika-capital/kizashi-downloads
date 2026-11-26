@@ -1,0 +1,17 @@
+"metric","value"
+"records",45000
+"fields",14
+"holders",5252
+"nonholders",39748
+"missing_cells",0
+"duplicate_ids",0
+"unknown_channel",12959
+"unknown_income",1847
+"history_disagreement",5
+"nonholders_contacted_3plus",13774
+"rate_contact1",0.145712812875881
+"rate_contact3plus",0.0875728669846317
+"first4500_rate",0.03
+"last4500_rate",0.469111111111111
+"last4500_share_age60",0.544582392776524
+"last4500_share_age30to59",0.0710579683425953

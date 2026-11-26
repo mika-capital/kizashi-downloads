@@ -1,0 +1,207 @@
+# 04　経営試算と検証設計（最終報告書 第4章 図表12〜16、付録C）
+# 著者：Mika Limonova
+# 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/practice_counts.csv、
+#       inputs/assumptions.csv（仮定・外部資料の値と出所の一覧）。
+# 追加パッケージは不要。数値の「種類」（実測・仮定・外部資料）は assumptions.csv の
+# kind 列で管理し、本文の表示もこの列に合わせる。
+#
+# この章で答える問い
+#   1. お客さまが選んだ「その時」は、年に何回、何件生まれるか（供給）。
+#   2. 発表時の年4,320万円は、どの条件なら成り立つか（試算の照合）。
+#   3. 回答率と予約率の組み合わせで、上乗せ手数料はいくらになるか（感度）。
+#   4. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。
+
+read_assumptions <- function(path) {
+  a <- read.csv(path, fileEncoding = "UTF-8", stringsAsFactors = FALSE)
+  stopifnot(identical(names(a)[1:3], c("parameter", "value", "unit")),
+            !anyDuplicated(a$parameter), !anyNA(a$value))
+  setNames(as.numeric(a$value), a$parameter)
+}
+
+# 01　「その時」の供給（図表12） -------------------------------------------------
+# 1人の登録者に年何回「本人が選んだ時」が来るかを、場面ごとに
+#   当てはまる人の割合 × 年の回数 × 会場で「聞きたい」を選んだ割合 × 銀行が気づける割合
+# で積み上げる。会場の7人は授業の参加者で、銀行の顧客ではない（図示のための値）。
+moment_supply <- function(bank, practice_csv, A) {
+  d <- bank$d[bank$nonholder, ]
+  counts <- read.csv(practice_csv, colClasses = "character", fileEncoding = "UTF-8")
+  scene <- counts[counts$section == "scene", ]
+  yes_share <- function(item) {
+    rows <- scene[scene$item == item, ]
+    as.numeric(rows$n[rows$category == "yes"]) / sum(as.numeric(rows$n))
+  }
+  salaried <- c("02_管理職", "03_事務職", "04_技術職", "05_労務職", "06_サービス職")
+  parts <- data.frame(
+    moment = c("定期預金の満期", "賞与の入金", "NISA枠の年末案内"),
+    applies_to = c("記録上「定期預金あり」", "給与所得の職種", "20歳以上"),
+    applies_share = c(mean(d$X16_toutcome == "1_有"), mean(d$X2_job %in% salaried),
+                      mean(d$X1_age != "0_20歳未満")),
+    observable_share = c(1, A[["salary_account_share"]], 1),
+    times_per_year = c(A[["maturity_per_year"]], A[["bonus_per_year"]], A[["nisa_per_year"]]),
+    venue_yes_share = c(yes_share("mature"), yes_share("bonus"), yes_share("nisa")),
+    stringsAsFactors = FALSE)
+  parts$moments_per_registrant <- with(parts, applies_share * observable_share *
+                                         times_per_year * venue_yes_share)
+  # 上限：当てはまる場面をすべて選び、賞与もすべて自行に入金される場合
+  parts$moments_upper <- with(parts, applies_share * times_per_year)
+  list(parts = parts, eligible = nrow(d),
+       per_registrant = sum(parts$moments_per_registrant),
+       per_registrant_upper = sum(parts$moments_upper))
+}
+
+# 02　試算の照合と感度（図表13・14） ----------------------------------------------
+economics_v2 <- function(A, supply) {
+  slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
+  value_per_call <- function(b1) (b1 - A[["booking_current"]]) * A[["purchase_per_booking"]] *
+    A[["ticket_yen"]] * A[["fee_rate"]]
+  N <- supply$eligible
+  e <- supply$per_registrant
+  presented <- slots * value_per_call(A[["booking_kizashi"]])
+  grid <- expand.grid(response = seq(0.05, 1, by = 0.05),
+                      booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
+                                            A[["booking_kizashi_25x"]]))
+  grid$moment_calls <- N * grid$response * e
+  grid$coverage_of_slots <- pmin(grid$moment_calls, slots) / slots
+  grid$delta_fee_yen <- pmin(grid$moment_calls, slots) * value_per_call(grid$booking_at_moment)
+  grid$delta_fee_manyen <- grid$delta_fee_yen / 10000
+  base_calls <- N * A[["response_base"]] * e
+  reconcile <- data.frame(
+    step = c("発表時の試算：年18万件の案内すべてで予約率8%→12%",
+             "18万件を『本人が選んだ時』で埋めるのに必要な回数（未保有者1人あたり年）",
+             "登録者1人あたりの『選んだ時』（年、図表12）",
+             "回答率30%で生まれる『選んだ時』の案内（年）",
+             "同・案内枠18万件に占める割合",
+             "同・上乗せ手数料（予約率12%、費用控除前）"),
+    value = c(presented / 10000, slots / N, e, base_calls, 100 * base_calls / slots,
+              base_calls * value_per_call(A[["booking_kizashi"]]) / 10000),
+    unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年"))
+  needed <- data.frame(
+    booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
+                          A[["booking_kizashi_25x"]]),
+    response_needed_for_presented = presented / (N * e * value_per_call(
+      c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]]))),
+    fee_at_full_response_manyen = pmin(N * e, slots) * value_per_call(
+      c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])) / 10000,
+    incentive_breakeven_yen_per_registrant = e * value_per_call(
+      c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])))
+  checks <- data.frame(
+    metric = c("年間案内枠", "未保有者1人あたりの年間案内", "現行の仮定が含む年間の初回購入率",
+               "案内1件の上乗せ手数料（予約率12%）", "預金100万円の預金スプレッド（年）",
+               "販売手数料100万円分（一度きり）", "販売手数料が預金スプレッドの何年分か"),
+    value = c(slots, slots / N, slots * A[["booking_current"]] * A[["purchase_per_booking"]] / N,
+              value_per_call(A[["booking_kizashi"]]), 1e6 * A[["deposit_spread"]],
+              1e6 * A[["fee_rate"]], A[["fee_rate"]] / A[["deposit_spread"]]),
+    unit = c("件/年", "件/人・年", "割合", "円/件", "円/年", "円", "年"))
+  list(economics_reconcile = reconcile, economics_response_grid = grid,
+       economics_needed = needed, economics_checks = checks)
+}
+
+# 03　月ごとの「その時」（図表15） ------------------------------------------------
+# 1支店あたり。満期は毎月均等、賞与は6・7月に半分ずつと12月、NISAは11月に案内。
+monthly_load <- function(A, supply) {
+  per_branch <- supply$eligible / A[["branches"]]
+  p <- supply$parts
+  shares <- rbind(maturity = rep(1 / 12, 12),
+                  bonus = c(0, 0, 0, 0, 0, 0.25, 0.25, 0, 0, 0, 0, 0.5),
+                  nisa = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0))
+  per_person <- p$moments_per_registrant
+  rows <- list()
+  for (r in c(A[["response_base"]], A[["response_high"]], 1)) {
+    calls <- per_branch * r * colSums(shares * per_person)
+    rows[[length(rows) + 1L]] <- data.frame(response = r, month = 1:12,
+                                            calls_per_branch = calls,
+                                            capacity = A[["calls_per_branch_month"]])
+  }
+  do.call(rbind, rows)
+}
+
+# 04　試行で見分けられる差（図表16） ----------------------------------------------
+mde_individual <- function(p0, n1, n2, A) {
+  (qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])) * sqrt(p0 * (1 - p0) * (1 / n1 + 1 / n2))
+}
+mde_cluster <- function(p0, clusters_per_arm, m, icc, A, df) {
+  de <- 1 + (m - 1) * icc
+  (qt(1 - A[["alpha"]] / 2, df) + qt(A[["power"]], df)) *
+    sqrt(2 * p0 * (1 - p0) * de / (clusters_per_arm * m))
+}
+
+pilot_power <- function(A, supply) {
+  N <- supply$eligible
+  m <- N / A[["branches"]]
+  n_pilot <- A[["pilot_branches"]] * m
+  e <- supply$per_registrant
+  months <- A[["pilot_months"]]
+  effects <- expand.grid(response = c(A[["response_low"]], A[["response_base"]],
+                                      A[["response_high"]]),
+                         booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
+                                               A[["booking_kizashi_25x"]]))
+  effects$itt_effect_6m <- with(effects, response * e * months / 12 *
+                                  (booking_at_moment - A[["booking_current"]]) *
+                                  A[["purchase_per_booking"]])
+  effects$itt_effect_12m <- 2 * effects$itt_effect_6m
+  # 支店単位の主効果は4支店対4支店。自由度は 8 − 3（切片と二つの主効果）とする。
+  designs <- list()
+  for (p0 in c(A[["baseline_purchase_6m_low"]], A[["baseline_purchase_6m_mid"]],
+               A[["baseline_purchase_6m_high"]])) {
+    add <- function(design, horizon, baseline, icc, mde) {
+      designs[[length(designs) + 1L]] <<- data.frame(
+        design = design, horizon_months = horizon, baseline_6m = p0,
+        baseline = baseline, icc = icc, mde = mde)
+    }
+    for (icc in c(A[["icc_low"]], A[["icc_mid"]], A[["icc_high"]]))
+      add("8支店・支店単位で4群（各群2支店）", 6, p0, icc,
+          mde_cluster(p0, A[["pilot_branches"]] / 2, m, icc, A, df = A[["pilot_branches"]] - 3))
+    add("8支店・顧客単位で2群（支店内で無作為）", 6, p0, NA,
+        mde_individual(p0, n_pilot / 2, n_pilot / 2, A))
+    add("全店・2割を無作為対照（6か月）", 6, p0, NA,
+        mde_individual(p0, N * (1 - A[["holdout_share"]]), N * A[["holdout_share"]], A))
+    # 12か月は対照群の購入率も概ね2倍になると置く（効果も2倍）。
+    add("全店・2割を無作為対照（12か月）", 12, 2 * p0, NA,
+        mde_individual(2 * p0, N * (1 - A[["holdout_share"]]), N * A[["holdout_share"]], A))
+  }
+  designs <- do.call(rbind, designs)
+  # 回答率は1か月目に招待者全員で測れる。その精度（95%区間の半幅）。
+  response_precision <- data.frame(
+    invited = n_pilot / 2,
+    response = c(A[["response_low"]], A[["response_base"]], A[["response_high"]]),
+    half_width_95 = 1.96 * sqrt(c(A[["response_low"]], A[["response_base"]],
+                                  A[["response_high"]]) *
+                                  (1 - c(A[["response_low"]], A[["response_base"]],
+                                         A[["response_high"]])) / (n_pilot / 2)))
+  list(pilot_expected_effects = effects, pilot_mde = designs,
+       pilot_response_precision = response_precision)
+}
+
+# 名簿の検証：入れ替わる層（片方の名簿だけに入る人）に同じ方法で一度案内し、予約率を比べる。
+roster_test_power <- function(A, overlap) {
+  b0 <- A[["booking_current"]]
+  data.frame(from = overlap$from, to = overlap$to, per_group = overlap$entered,
+             baseline_booking = b0,
+             mde_booking = (qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])) *
+               sqrt(b0 * (1 - b0) * 2 / overlap$entered))
+}
+
+run_planning <- function(csv_path, practice_csv, assumptions_csv, output_dir,
+                         overlap_csv = NULL) {
+  A <- read_assumptions(assumptions_csv)
+  bank <- prepare_bank(csv_path)
+  supply <- moment_supply(bank, practice_csv, A)
+  tables <- c(list(moment_supply = transform(supply$parts,
+                                             eligible = supply$eligible,
+                                             total_per_registrant = supply$per_registrant,
+                                             total_upper = supply$per_registrant_upper)),
+              economics_v2(A, supply),
+              list(monthly_load = monthly_load(A, supply)),
+              pilot_power(A, supply))
+  if (!is.null(overlap_csv) && file.exists(overlap_csv)) {
+    overlap <- read.csv(overlap_csv, fileEncoding = "UTF-8")
+    tables$roster_test_power <- roster_test_power(A, overlap)
+  }
+  if (!dir.exists(output_dir) && !dir.create(output_dir, recursive = TRUE))
+    stop("出力先を作成できません。")
+  for (name in names(tables))
+    write.csv(tables[[name]], file.path(output_dir, paste0(name, ".csv")),
+              row.names = FALSE, fileEncoding = "UTF-8")
+  message(length(tables), "個の集計表を保存しました：", normalizePath(output_dir))
+  invisible(tables)
+}

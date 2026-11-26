@@ -1,0 +1,7 @@
+"share","comparison","mean_diff","lower95","upper95","share_positive","reps"
+0.1,"adj6_minus_cur6",1.225,-13,15,0.537,1000
+0.1,"adj4_minus_cur6",18.767,-20.025,63.05,0.781,1000
+0.1,"adj4_minus_adj6",17.542,-24,63,0.764,1000
+0.2,"adj6_minus_cur6",-5.256,-25,14,0.273,1000
+0.2,"adj4_minus_cur6",1.669,-53,51,0.525,1000
+0.2,"adj4_minus_adj6",6.925,-51.025,58,0.603,1000

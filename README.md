@@ -1,5 +1,103 @@
-# キザシ
+# kizashi-analysis
 
-お客さまと支店をつなぐ、投資相談のタイミングを選ぶデモです。
+投信営業ナビ《キザシ》最終報告書（データサイエンス・コンサルティング、2026年度秋学期）の分析コード一式。
+報告書の数値・図表は、すべてこのリポジトリのコードで再計算できる。
 
-ダウンロードページを準備しています。
+- 作成者：Mika Limonova（慶應義塾大学 経済学部）
+- 想定クライアント：A銀行 リテール営業本部（授業課題）
+- 報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月25日）
+
+## このコードが答える問い
+
+| 問い | 報告書 | スクリプト |
+|---|---|---|
+| 記録の時期で保有率はどれほど違い、属性の見かけの差はどれだけ時期の偏りか | 第1章 | `R/01_roster_analysis.R`、`R/03_robustness.R` |
+| 現行・時期補正・年齢を使わない名簿は、誰を選び、後続の記録でどれだけ保有者を見つけるか | 3.1〜3.3 | `R/01_roster_analysis.R`、`R/03_robustness.R` |
+| お客さまが選ぶ「その時」は年に何回あり、上乗せ手数料はいくらか | 3.4〜3.6 | `R/02_operations.R`、`R/04_planning.R` |
+| 試行の設計で、どの大きさの差を見分けられるか | 3.7 | `R/04_planning.R` |
+
+## 必要なもの
+
+- R（標準パッケージのみ。確認環境 R 4.3.3）。UTF-8 のロケールで実行する。
+- 授業で配布された `Bank_marketing_training_001.csv`（このリポジトリには含めない。`data/README.md` を参照）。
+- 任意：Python 3 と numpy・pandas・scipy（独立実装による照合に使う）。
+
+## 実行
+
+```sh
+# 1. 配布CSVを data/ に置き、同じファイルか確かめる（data/README.md）
+# 2. 分析一式（約3分）。結果は results/ に保存される
+Rscript --vanilla run_all.R data/Bank_marketing_training_001.csv results
+# 3. 報告書の数値（expected/）との照合
+Rscript --vanilla tests/verify_outputs.R results
+# 4. 独立したPython実装との照合（任意）
+python3 tests/check_with_python.py data/Bank_marketing_training_001.csv \
+  --compare-r results/bank/forward_totals.csv --output results/python_check.json
+```
+
+RStudio では `run_all.R` を開いて **Source** を押し、コンソールで `run_all(file.choose())` を実行する。
+UTF-8 以外のロケールでは日本語のコメントを読めないため、実行前に停止して理由を表示する。macOS の端末と RStudio は通常 UTF-8 なので
+そのまま動く。Linux の C ロケールでは、コマンドの先頭に `LANG=C.UTF-8` を付ける（macOS には `C.UTF-8` がない場合があるため、
+macOS で指定するなら `LANG=ja_JP.UTF-8`）。
+
+## 構成
+
+```
+kizashi-analysis/
+├─ run_all.R                  実行の入口（四つの分析を順に実行）
+├─ R/
+│  ├─ 01_roster_analysis.R    データ点検、同じ時期で比べた比、名簿、前向き検証（発表時の計算をそのまま保持）
+│  ├─ 02_operations.R         会場の匿名集計、発表時の収支試算（発表時の計算をそのまま保持）
+│  ├─ 03_robustness.R         三つの名簿の比較、復元抽出による不確かさと安定性、接触回数、区間別の年齢構成
+│  └─ 04_planning.R           「その時」の供給、試算の照合と感度、検出力
+├─ inputs/
+│  ├─ assumptions.csv         試算・検出力の前提（値・種類・出所）。報告書の付録C
+│  └─ practice_counts.csv     2026年11月11日の会場の匿名集計（場面×回答の件数と、登録の組み合わせの頻度だけ）
+├─ expected/                  報告書の数値（照合用の参照出力）
+├─ tests/
+│  ├─ verify_outputs.R        results/ と expected/ の照合、本文の主要な数値の確認
+│  └─ check_with_python.py    前向き検証の独立実装
+├─ docs/
+│  ├─ report_map.md           報告書の図表・数値と出力ファイルの対応、列の定義
+│  ├─ methods.md              方法の要約（推定、名簿、検証、不確かさ、試算、検出力）
+│  ├─ branch_review_template.csv  試行で支店が毎月提出する記録の書式
+│  └─ CHANGELOG.md            変更の記録
+└─ data/README.md             配布CSVの置き方と SHA-256
+```
+
+## 出力
+
+`run_all.R` は四つのフォルダーに UTF-8 の CSV を書き出す。個人別の名簿や行別の点数は出力しない。
+
+| フォルダー | 内容 |
+|---|---|
+| `results/bank/` | データ点検、20区間の保有率、同じ時期で比べた比、名簿の入れ替わり、前向き検証（発表時の分析） |
+| `results/operations/` | 会場の六場面と最終登録、発表時の収支試算と感度表 |
+| `results/robustness/` | 三つの名簿の構成・選定率・入れ替わり、前向き検証の差と95%区間、名簿の安定性、接触回数、区間別の年齢構成 |
+| `results/planning/` | 「その時」の供給、試算の照合、回答率×予約率の感度、特典の上限、月別の件数、検出力 |
+
+列の定義と、報告書のどの図表に使ったかは `docs/report_map.md` にある。率は、列名に `pct` があるもの以外は 0〜1 で表す。
+
+## 前提を変えて再計算する
+
+試算と検出力の前提は `inputs/assumptions.csv` にまとめた。`kind` 列は値の種類（仮定・外部資料・提案など）、
+`source` 列は出所と置き換え方を示す。試行の実測値が得られたら、この表の値だけを書き換えて `run_all.R` を再実行する。
+`expected/` は報告書時点の値なので、前提を変えた場合は `verify_outputs.R` の照合が一致しなくなる（意図どおり）。
+
+## 行内データに置き換えるとき
+
+- 授業データには記録日がないため、配布時の行順を2,250件ずつ20区間に分けて時期の代わりに使っている。
+  行内データでは、`R/01_roster_analysis.R` の `block`（および `R/03_robustness.R` の `prepare_bank()`）を記録月などに置き換える。
+- 項目の定義（「投信保有」「定期預金」「所得」など）は授業の定義に従っている。行内の定義と照合してから使う。
+- 乱数の種は `20261125` に固定している。復元抽出の回数は `run_all()` の引数 `reps_forward`・`reps_roster` で変えられる。
+
+## データと公開の扱い
+
+- 授業配布のCSVは再配布しない。`.gitignore` で `data/*.csv` と `results/` を除外している。
+- 会場の記録は匿名の集計だけを収めた。個人の回答の並びは含めていない。
+- 元になった公開データ：Moro, S., Rita, P., & Cortez, P. (2014). *Bank Marketing* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306
+
+## 生成AIの利用
+
+分析コードの作成と照合に Codex（OpenAI）を、報告書のための追加分析（`R/03`・`R/04`）、照合テスト、文書の整備に Claude（Anthropic）を用いた。
+すべての数値はこのリポジトリのコードで再計算でき、照合テストで確かめている。
