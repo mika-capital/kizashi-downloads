@@ -1,13 +1,13 @@
 # 報告書の図表と出力ファイルの対応
 
-報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月25日、29頁）。
+報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月26日、30頁）。
 頁は報告書PDFの頁番号。出力はすべて `results/` 以下（照合用の参照値は `expected/` 以下、同じ構成）。
 
 ## 図表ごとの対応
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、523人、年1.6回、452〜1,356万円、1.4pt） | 下記の各ファイル | — |
+| 2–3 | 要約 | 主要な数値（16倍、523人、年1.4回、406〜1,218万円、1.4pt） | 下記の各ファイル | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
@@ -26,13 +26,18 @@
 | 15 | 図表19 | 回答率×予約率と上乗せ手数料 | `planning/economics_response_grid.csv` | `economics_v2()` |
 | 15 | 図表20 | 4,320万円からの照合 | `operations/economics_base.csv`、`planning/economics_reconcile.csv`、`planning/economics_needed.csv` | `economics()`、`economics_v2()` |
 | 15 | 本文 | 特典の上限、前提の点検（年14.5%） | `planning/economics_needed.csv`、`planning/economics_checks.csv` | `economics_v2()` |
-| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv` | `pilot_power()` |
+| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果、見分けるのに必要な予約率と3か月後の保有率 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
 | 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
-| 23 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
-| 23 | 付表B-2 | 推定時の区間数を変えたときの入れ替わり | `bank/period_sensitivity.csv` | `run_analysis()` |
-| 24 | 付表C-1 | 前提の一覧 | `inputs/assumptions.csv`（入力） | `read_assumptions()` |
+| 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
+| 23 | 付図A-1 | 預金残高の分布（10・25・50・75・90%点、平均） | `model/balance_quantiles.csv` | `holder_profile()` |
+| 24 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
+| 24 | 付表B-2 | 推定時の区間数を変えたときの入れ替わり | `bank/period_sensitivity.csv` | `run_analysis()` |
+| 25 | 付表B-3・B-4 | 推奨モデルの係数・標準誤差・z値・p値・オッズ比・95%区間、三つのモデルのオッズ比 | `model/model_coefficients.csv` | `model_estimates()` |
+| 26 | 付図B-1 | 記録区間の固定効果（区間1＝1のオッズ比） | `model/model_period_effects.csv` | `model_estimates()` |
+| 26 | 付表B-5 | 当てはまり（対数尤度・AIC・McFadden R²）と後続記録のAUC・AR | `model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
+| 27 | 付表C-1 | 前提の一覧 | `inputs/assumptions.csv`（入力） | `read_assumptions()` |
 
-図表2・8・9・22〜26・28・29、付表A-1・D-1・D-2・E-1・F-1 は、分析の出力ではなく設計・計画・記録の表である。
+図表2・8・9・22〜26・28・29、付表A-1・D-1・D-2・E-1 は、分析の出力ではなく設計・計画・記録の表である。
 
 ## 列の定義
 
@@ -80,13 +85,25 @@
 
 | ファイル | 列 |
 |---|---|
-| `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`venue_yes_share`、`moments_per_registrant`、合計 |
+| `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`registered_share`（最終登録した人のうち、その場面を選んだ割合。試算に使う）、`registered_people`、`venue_yes_share`（六場面の質問で「聞きたい」を選んだ割合。参考）、`moments_per_registrant`、合計 |
 | `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階 |
 | `economics_response_grid.csv` | `response`×`booking_at_moment` の `moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
 | `economics_needed.csv` | 予約率ごとの、4,320万円に必要な回答率、全員回答時の上乗せ、登録者1人あたりの上乗せ（特典の上限） |
-| `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金の利ざやとの比較 |
+| `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金スプレッドとの比較 |
 | `monthly_load.csv` | 回答率ごとの月別件数（1支店）と案内枠 |
-| `pilot_expected_effects.csv` | 回答率×予約率ごとの想定効果（招待者あたり、6・12か月） |
+| `pilot_expected_effects.csv` | 回答率×予約率ごとの想定効果（招待者あたり）。`purchase_effect_6m` は初回購入の増加、`itt_effect_6m`／`itt_effect_12m` は主指標（購入から3か月後も保有している初回購入）の増加＝購入の増加×`hold_3m` |
 | `pilot_mde.csv` | 設計ごとの見分けられる最小の差（`horizon_months`、`baseline`、`icc`） |
 | `pilot_response_precision.csv` | 8支店で招待した人数での回答率の95%区間の半幅 |
+| `pilot_thresholds.csv` | 全店・2割対照・12か月の設計で、対照群の基準値ごとの `mde`、効果を見分けるのに必要な予約率（`booking_needed`、3か月後の保有は `hold_3m`）、予約率16%のときに必要な3か月後の保有率（`hold_needed_at_2x`） |
 | `roster_test_power.csv` | 入れ替わる層に一度ずつ案内したときに見分けられる予約率の差 |
+
+### results/model/（`R/05_model_details.R`）
+
+| ファイル | 列 |
+|---|---|
+| `holder_profile.csv` | 項目（`field`、`field_label`）×区分（`category`）ごとの `holders`、`nonholders`、`holder_share`／`nonholder_share`（各群の中での構成比）、`holding_rate`（区分の中の保有率） |
+| `balance_quantiles.csv` | 保有者・未保有者・全体の預金残高の `mean_yen`、`zero_share`、10・25・50・75・90%点（R の type 7） |
+| `model_coefficients.csv` | 名簿（`roster`）×説明変数（`term`、`label`、`reference`＝比べる基準）の `estimate`、`se`、`z`、`p_value`、`odds_ratio`、`or_lower95`／`or_upper95`。全45,000件で推定（名簿の点数と同じ推定で、点数の一致を確かめてから出力） |
+| `model_period_effects.csv` | 時期補正の2モデルの記録区間の係数（区間1＝0）、標準誤差、オッズ比 |
+| `model_fit.csv` | 係数の数（うち区間）、対数尤度、AIC、切片だけのモデルと比べた McFadden R²、時期だけのモデルの対数尤度と、そこからの改善 |
+| `forward_auc.csv` | 前向き検証の各窓と4窓の合計で、同じ記録区間の中の保有者と未保有者の組だけを数えた AUC と AR（＝2×AUC−1） |

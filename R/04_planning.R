@@ -1,4 +1,4 @@
-# 04　経営試算と検証設計（最終報告書 第4章 図表12〜16、付録C）
+# 04　経営試算と検証設計（最終報告書 3.5〜3.7 図表17〜21、付録C）
 # 著者：Mika Limonova
 # 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/practice_counts.csv、
 #       inputs/assumptions.csv（仮定・外部資料の値と出所の一覧）。
@@ -18,10 +18,13 @@ read_assumptions <- function(path) {
   setNames(as.numeric(a$value), a$parameter)
 }
 
-# 01　「その時」の供給（図表12） -------------------------------------------------
+# 01　「その時」の供給（図表17） -------------------------------------------------
 # 1人の登録者に年何回「本人が選んだ時」が来るかを、場面ごとに
-#   当てはまる人の割合 × 年の回数 × 会場で「聞きたい」を選んだ割合 × 銀行が気づける割合
-# で積み上げる。会場の7人は授業の参加者で、銀行の顧客ではない（図示のための値）。
+#   当てはまる人の割合 × 銀行が気づける割合 × 年の回数 × 登録者がその場面を選んだ割合
+# で積み上げる。システムは最終登録にもとづいて案内するため、登録者1人あたりの回数には
+# 「登録した人のうち、その場面を選んだ割合」（満期5/5・賞与4/5・NISA3/5）を使う。
+# 六場面の質問で「聞きたい」を選んだ割合（7人中）は参考として残す（venue_yes_share）。
+# 会場の参加者は授業の受講者で、銀行の顧客ではない（試算の仮置きの値）。
 moment_supply <- function(bank, practice_csv, A) {
   d <- bank$d[bank$nonholder, ]
   counts <- read.csv(practice_csv, colClasses = "character", fileEncoding = "UTF-8")
@@ -29,6 +32,14 @@ moment_supply <- function(bank, practice_csv, A) {
   yes_share <- function(item) {
     rows <- scene[scene$item == item, ]
     as.numeric(rows$n[rows$category == "yes"]) / sum(as.numeric(rows$n))
+  }
+  patterns <- counts[counts$section == "registration", ]
+  n_registered <- sum(as.numeric(patterns$category) * as.numeric(patterns$n))
+  chosen <- counts[counts$section == "registered_scene", ]
+  registered_share <- function(item) {
+    k <- as.numeric(chosen$n[chosen$item == item])
+    stopifnot(length(k) == 1L, k <= n_registered)
+    k / n_registered
   }
   salaried <- c("02_管理職", "03_事務職", "04_技術職", "05_労務職", "06_サービス職")
   parts <- data.frame(
@@ -39,9 +50,12 @@ moment_supply <- function(bank, practice_csv, A) {
     observable_share = c(1, A[["salary_account_share"]], 1),
     times_per_year = c(A[["maturity_per_year"]], A[["bonus_per_year"]], A[["nisa_per_year"]]),
     venue_yes_share = c(yes_share("mature"), yes_share("bonus"), yes_share("nisa")),
+    registered_share = c(registered_share("mature"), registered_share("bonus"),
+                         registered_share("nisa")),
+    registered_people = n_registered,
     stringsAsFactors = FALSE)
   parts$moments_per_registrant <- with(parts, applies_share * observable_share *
-                                         times_per_year * venue_yes_share)
+                                         times_per_year * registered_share)
   # 上限：当てはまる場面をすべて選び、賞与もすべて自行に入金される場合
   parts$moments_upper <- with(parts, applies_share * times_per_year)
   list(parts = parts, eligible = nrow(d),
@@ -49,7 +63,7 @@ moment_supply <- function(bank, practice_csv, A) {
        per_registrant_upper = sum(parts$moments_upper))
 }
 
-# 02　試算の照合と感度（図表13・14） ----------------------------------------------
+# 02　試算の照合と感度（図表19・20） ----------------------------------------------
 economics_v2 <- function(A, supply) {
   slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
   value_per_call <- function(b1) (b1 - A[["booking_current"]]) * A[["purchase_per_booking"]] *
@@ -68,7 +82,7 @@ economics_v2 <- function(A, supply) {
   reconcile <- data.frame(
     step = c("発表時の試算：年18万件の案内すべてで予約率8%→12%",
              "18万件を『本人が選んだ時』で埋めるのに必要な回数（未保有者1人あたり年）",
-             "登録者1人あたりの『選んだ時』（年、図表12）",
+             "登録者1人あたりの『選んだ時』（年、図表17）",
              "回答率30%で生まれる『選んだ時』の案内（年）",
              "同・案内枠18万件に占める割合",
              "同・上乗せ手数料（予約率12%、費用控除前）"),
@@ -96,7 +110,7 @@ economics_v2 <- function(A, supply) {
        economics_needed = needed, economics_checks = checks)
 }
 
-# 03　月ごとの「その時」（図表15） ------------------------------------------------
+# 03　月ごとの「その時」（図表18） ------------------------------------------------
 # 1支店あたり。満期は毎月均等、賞与は6・7月に半分ずつと12月、NISAは11月に案内。
 monthly_load <- function(A, supply) {
   per_branch <- supply$eligible / A[["branches"]]
@@ -115,7 +129,7 @@ monthly_load <- function(A, supply) {
   do.call(rbind, rows)
 }
 
-# 04　試行で見分けられる差（図表16） ----------------------------------------------
+# 04　試行で見分けられる差（図表21） ----------------------------------------------
 mde_individual <- function(p0, n1, n2, A) {
   (qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])) * sqrt(p0 * (1 - p0) * (1 / n1 + 1 / n2))
 }
@@ -135,9 +149,12 @@ pilot_power <- function(A, supply) {
                                       A[["response_high"]]),
                          booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                                                A[["booking_kizashi_25x"]]))
-  effects$itt_effect_6m <- with(effects, response * e * months / 12 *
-                                  (booking_at_moment - A[["booking_current"]]) *
-                                  A[["purchase_per_booking"]])
+  # 主指標は「初回購入のうち、購入から3か月後も保有している人」。対照群の基準値
+  # （baseline_purchase_6m_*）も同じ定義で置いているため、効果にも3か月後の保有率を掛ける。
+  effects$purchase_effect_6m <- with(effects, response * e * months / 12 *
+                                       (booking_at_moment - A[["booking_current"]]) *
+                                       A[["purchase_per_booking"]])
+  effects$itt_effect_6m <- effects$purchase_effect_6m * A[["hold_3m"]]
   effects$itt_effect_12m <- 2 * effects$itt_effect_6m
   # 支店単位の主効果は4支店対4支店。自由度は 8 − 3（切片と二つの主効果）とする。
   designs <- list()
@@ -168,8 +185,19 @@ pilot_power <- function(A, supply) {
                                   A[["response_high"]]) *
                                   (1 - c(A[["response_low"]], A[["response_base"]],
                                          A[["response_high"]])) / (n_pilot / 2)))
+  # 全店・12か月の設計で効果を見分けるのに必要な条件（回答率は基準値）。
+  #   booking_needed：3か月後の保有率を基準値としたとき、必要な「その時」の予約率
+  #   hold_needed_at_2x：予約率が現行の2倍（16%）のとき、必要な3か月後の保有率
+  per_booking_point <- A[["response_base"]] * e * A[["purchase_per_booking"]]  # 12か月、予約率1単位あたり
+  full12 <- designs[designs$design == "全店・2割を無作為対照（12か月）", ]
+  thresholds <- data.frame(
+    design = full12$design, baseline = full12$baseline, mde = full12$mde,
+    response = A[["response_base"]], hold_3m = A[["hold_3m"]],
+    booking_needed = A[["booking_current"]] + full12$mde / (per_booking_point * A[["hold_3m"]]),
+    hold_needed_at_2x = full12$mde /
+      (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])))
   list(pilot_expected_effects = effects, pilot_mde = designs,
-       pilot_response_precision = response_precision)
+       pilot_response_precision = response_precision, pilot_thresholds = thresholds)
 }
 
 # 名簿の検証：入れ替わる層（片方の名簿だけに入る人）に同じ方法で一度案内し、予約率を比べる。

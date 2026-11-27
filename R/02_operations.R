@@ -13,12 +13,13 @@
 # 11月20日に保存した発表練習の会場記録から、完成回答だけを集計した。
 # section=scene の n は該当する場面・回答を選んだ人数（0も記録）。
 # section=registration は最終登録。category=k は同じ組合せを選んだ人数、
-# n は k 人が選んだ組合せの種類数。元の個人IDや選択の軌跡は含まない。
+# n は k 人が選んだ組合せの種類数。section=registered_scene は、最終登録で
+# その場面を選んだ人数（R/04 の「その時」の供給に使う）。元の個人IDや選択の軌跡は含まない。
 practice_summary <- function(input_csv) {
   counts <- read.csv(input_csv, colClasses = "character", fileEncoding = "UTF-8",
                      stringsAsFactors = FALSE)
   stopifnot(identical(names(counts), c("section", "item", "category", "n")),
-            all(counts$section %in% c("scene", "registration")),
+            all(counts$section %in% c("scene", "registration", "registered_scene")),
             !anyNA(counts), all(grepl("^[0-9]+$", counts$n)),
             !anyDuplicated(counts[c("section", "item", "category")]))
   counts$n <- as.numeric(counts$n)
@@ -44,6 +45,9 @@ practice_summary <- function(input_csv) {
   # 登録人数は3×1＋1×2＝5人、登録の組合せは3＋1＝4種類となる。
   n_registered <- sum(as.numeric(registered$category) * registered$n)
   stopifnot(n_registered <= participants[1L])
+  chosen <- counts[counts$section == "registered_scene", ]
+  stopifnot(all(chosen$item %in% names(scenes)), all(chosen$category == "registered"),
+            all(chosen$n <= n_registered))
   overview <- data.frame(participants = unname(participants[1L]),
                          repeated_answers = sum(scene_table),
                          yes_answers = unname(sum(scene_table[, "yes"])),

@@ -19,3 +19,7 @@ scene,expense,later,5
 scene,expense,no,2
 registration,pattern_frequency,1,3
 registration,pattern_frequency,2,1
+registered_scene,mature,registered,5
+registered_scene,bonus,registered,4
+registered_scene,nisa,registered,3
+registered_scene,crash,registered,2

@@ -6,11 +6,12 @@
 # RStudio：このファイルを開いて Source し、コンソールで run_all(file.choose()) を実行。
 #
 # 標準のRだけで動く（確認環境 R 4.3.3 / 4.6.2）。UTF-8 のロケールで実行する。
-# 出力は四つのフォルダーに分かれる。
+# 出力は五つのフォルダーに分かれる。
 #   results/bank        01 名簿と前向き検証（授業配布CSV）
 #   results/operations  02 会場の匿名集計と発表時の収支試算
 #   results/robustness  03 名簿の比較・不確かさ・安定性（復元抽出）
 #   results/planning    04 「その時」の供給、試算の照合、検証設計
+#   results/model       05 記述統計、推定したロジットモデルの係数、後続記録でのAUC
 
 script_dir <- function() {
   for (frame in rev(sys.frames())) {
@@ -28,7 +29,8 @@ script_dir <- function() {
 root <- script_dir()
 if (!l10n_info()[["UTF-8"]])
   stop("UTF-8 のロケールで実行してください（例：Linux は LANG=C.UTF-8、macOS は LANG=ja_JP.UTF-8 を先頭に付ける）。")
-for (f in c("01_roster_analysis.R", "02_operations.R", "03_robustness.R", "04_planning.R"))
+for (f in c("01_roster_analysis.R", "02_operations.R", "03_robustness.R", "04_planning.R",
+            "05_model_details.R"))
   source(file.path(root, "R", f), local = TRUE, encoding = "UTF-8")
 
 run_all <- function(bank_csv, output_dir = file.path(root, "results"),
@@ -46,6 +48,7 @@ run_all <- function(bank_csv, output_dir = file.path(root, "results"),
                file.path(root, "inputs", "assumptions.csv"),
                file.path(output_dir, "planning"),
                overlap_csv = file.path(output_dir, "robustness", "roster_overlap3.csv"))
+  run_model_details(bank_csv, file.path(output_dir, "model"))
   message("完了（", format(round(difftime(Sys.time(), started, units = "secs"))), "）　保存先：",
           normalizePath(output_dir))
   invisible(output_dir)
