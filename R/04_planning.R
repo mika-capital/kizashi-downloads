@@ -1,12 +1,13 @@
 # 04　経営試算と検証設計（最終報告書 3.5〜3.7 図表17〜21、付録C）
 # 著者：Mika Limonova
-# 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/practice_counts.csv、
-#       inputs/assumptions.csv（仮定・外部資料の値と出所の一覧）。
+# 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/assumptions.csv（仮定・
+#       外部資料の値と出所の一覧）、inputs/practice_counts.csv（会場アンケート。比較用）。
 # 追加パッケージは不要。数値の「種類」（実測・仮定・外部資料）は assumptions.csv の
 # kind 列で管理し、本文の表示もこの列に合わせる。
 #
 # この章で答える問い
-#   1. お客さまが選んだ「その時」は、年に何回、何件生まれるか（供給）。
+#   1. お客さまが選んだ「その時」は、年に何回、何件生まれるか（供給。外部調査の割合で数え、
+#      会場の7人の結果と比べる）。
 #   2. 発表時の年4,320万円は、どの条件なら成り立つか（試算の照合）。
 #   3. 回答率と予約率の組み合わせで、上乗せ手数料はいくらになるか（感度）。
 #   4. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。
@@ -19,19 +20,21 @@ read_assumptions <- function(path) {
 }
 
 # 01　「その時」の供給（図表17） -------------------------------------------------
-# 1人の登録者に年何回「本人が選んだ時」が来るかを、場面ごとに
-#   当てはまる人の割合 × 銀行が気づける割合 × 年の回数 × 登録者がその場面を選んだ割合
-# で積み上げる。システムは最終登録にもとづいて案内するため、登録者1人あたりの回数には
-# 「登録した人のうち、その場面を選んだ割合」（満期5/5・賞与4/5・NISA3/5）を使う。
-# 六場面の質問で「聞きたい」を選んだ割合（7人中）は参考として残す（venue_yes_share）。
-# 会場の参加者は授業の受講者で、銀行の顧客ではない（試算の仮置きの値）。
+# いつ診断に答えた方1人に、年何回「本人が選んだ時」が来るかを、場面ごとに
+#   当てはまる人の割合 × 銀行が気づける割合 × 年の回数 × その場面を選ぶ割合
+# で積み上げる。「その場面を選ぶ割合」には外部調査の値（assumptions.csv の interest_*）を
+# 使い、答えた方も世の中と同じ割合で各場面を選ぶと置く。11月11日の会場アンケート（授業の
+# 受講者7人で、銀行の顧客ではない）の「聞きたい」の割合と、最後に登録した5人の割合は、
+# 比較のための参考値として残す（venue_yes_share、registered_share）。
 moment_supply <- function(bank, practice_csv, A) {
   d <- bank$d[bank$nonholder, ]
   counts <- read.csv(practice_csv, colClasses = "character", fileEncoding = "UTF-8")
   scene <- counts[counts$section == "scene", ]
+  venue_people <- sum(as.numeric(scene$n[scene$item == "mature"]))
   yes_share <- function(item) {
     rows <- scene[scene$item == item, ]
-    as.numeric(rows$n[rows$category == "yes"]) / sum(as.numeric(rows$n))
+    stopifnot(sum(as.numeric(rows$n)) == venue_people)
+    as.numeric(rows$n[rows$category == "yes"]) / venue_people
   }
   patterns <- counts[counts$section == "registration", ]
   n_registered <- sum(as.numeric(patterns$category) * as.numeric(patterns$n))
@@ -49,18 +52,24 @@ moment_supply <- function(bank, practice_csv, A) {
                       mean(d$X1_age != "0_20歳未満")),
     observable_share = c(1, A[["salary_account_share"]], 1),
     times_per_year = c(A[["maturity_per_year"]], A[["bonus_per_year"]], A[["nisa_per_year"]]),
+    external_share = c(A[["interest_maturity"]], A[["interest_bonus"]], A[["interest_nisa"]]),
     venue_yes_share = c(yes_share("mature"), yes_share("bonus"), yes_share("nisa")),
+    venue_people = venue_people,
     registered_share = c(registered_share("mature"), registered_share("bonus"),
                          registered_share("nisa")),
     registered_people = n_registered,
     stringsAsFactors = FALSE)
-  parts$moments_per_registrant <- with(parts, applies_share * observable_share *
-                                         times_per_year * registered_share)
+  base <- with(parts, applies_share * observable_share * times_per_year)
+  parts$moments_per_respondent <- base * parts$external_share   # 試算に使う値
+  parts$moments_venue <- base * parts$venue_yes_share           # 参考：会場の7人
+  parts$moments_registered <- base * parts$registered_share     # 参考：最後に登録した5人
   # 上限：当てはまる場面をすべて選び、賞与もすべて自行に入金される場合
   parts$moments_upper <- with(parts, applies_share * times_per_year)
   list(parts = parts, eligible = nrow(d),
-       per_registrant = sum(parts$moments_per_registrant),
-       per_registrant_upper = sum(parts$moments_upper))
+       per_respondent = sum(parts$moments_per_respondent),
+       per_respondent_venue = sum(parts$moments_venue),
+       per_registrant_venue = sum(parts$moments_registered),
+       per_respondent_upper = sum(parts$moments_upper))
 }
 
 # 02　試算の照合と感度（図表19・20） ----------------------------------------------
@@ -69,7 +78,8 @@ economics_v2 <- function(A, supply) {
   value_per_call <- function(b1) (b1 - A[["booking_current"]]) * A[["purchase_per_booking"]] *
     A[["ticket_yen"]] * A[["fee_rate"]]
   N <- supply$eligible
-  e <- supply$per_registrant
+  e <- supply$per_respondent
+  e_venue <- supply$per_respondent_venue
   presented <- slots * value_per_call(A[["booking_kizashi"]])
   grid <- expand.grid(response = seq(0.05, 1, by = 0.05),
                       booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
@@ -79,16 +89,26 @@ economics_v2 <- function(A, supply) {
   grid$delta_fee_yen <- pmin(grid$moment_calls, slots) * value_per_call(grid$booking_at_moment)
   grid$delta_fee_manyen <- grid$delta_fee_yen / 10000
   base_calls <- N * A[["response_base"]] * e
+  all_calls <- N * e
+  venue_calls <- N * A[["response_base"]] * e_venue
+  v12 <- value_per_call(A[["booking_kizashi"]])
   reconcile <- data.frame(
     step = c("発表時の試算：年18万件の案内すべてで予約率8%→12%",
              "18万件を『本人が選んだ時』で埋めるのに必要な回数（未保有者1人あたり年）",
-             "登録者1人あたりの『選んだ時』（年、図表17）",
+             "回答者1人あたりの『選んだ時』（年、外部調査の割合、図表17）",
              "回答率30%で生まれる『選んだ時』の案内（年）",
              "同・案内枠18万件に占める割合",
-             "同・上乗せ手数料（予約率12%、費用控除前）"),
+             "同・上乗せ手数料（予約率12%、費用控除前）",
+             "未保有者全員が答えた場合の『選んだ時』の案内（年、上限）",
+             "同・上限の上乗せ手数料（予約率12%）",
+             "参考：会場7人の割合による回答者1人あたりの『選んだ時』（年）",
+             "参考：会場7人の割合・回答率30%の案内（年）",
+             "参考：会場7人の割合・回答率30%の上乗せ手数料（予約率12%）"),
     value = c(presented / 10000, slots / N, e, base_calls, 100 * base_calls / slots,
-              base_calls * value_per_call(A[["booking_kizashi"]]) / 10000),
-    unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年"))
+              base_calls * v12 / 10000, all_calls, all_calls * v12 / 10000,
+              e_venue, venue_calls, venue_calls * v12 / 10000),
+    unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年", "件/年", "万円/年",
+             "回/人・年", "件/年", "万円/年"))
   needed <- data.frame(
     booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                           A[["booking_kizashi_25x"]]),
@@ -96,7 +116,7 @@ economics_v2 <- function(A, supply) {
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]]))),
     fee_at_full_response_manyen = pmin(N * e, slots) * value_per_call(
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])) / 10000,
-    incentive_breakeven_yen_per_registrant = e * value_per_call(
+    incentive_breakeven_yen_per_respondent = e * value_per_call(
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])))
   checks <- data.frame(
     metric = c("年間案内枠", "未保有者1人あたりの年間案内", "現行の仮定が含む年間の初回購入率",
@@ -118,7 +138,7 @@ monthly_load <- function(A, supply) {
   shares <- rbind(maturity = rep(1 / 12, 12),
                   bonus = c(0, 0, 0, 0, 0, 0.25, 0.25, 0, 0, 0, 0, 0.5),
                   nisa = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0))
-  per_person <- p$moments_per_registrant
+  per_person <- p$moments_per_respondent
   rows <- list()
   for (r in c(A[["response_base"]], A[["response_high"]], 1)) {
     calls <- per_branch * r * colSums(shares * per_person)
@@ -143,7 +163,7 @@ pilot_power <- function(A, supply) {
   N <- supply$eligible
   m <- N / A[["branches"]]
   n_pilot <- A[["pilot_branches"]] * m
-  e <- supply$per_registrant
+  e <- supply$per_respondent
   months <- A[["pilot_months"]]
   effects <- expand.grid(response = c(A[["response_low"]], A[["response_base"]],
                                       A[["response_high"]]),
@@ -187,7 +207,9 @@ pilot_power <- function(A, supply) {
                                          A[["response_high"]])) / (n_pilot / 2)))
   # 全店・12か月の設計で効果を見分けるのに必要な条件（回答率は基準値）。
   #   booking_needed：3か月後の保有率を基準値としたとき、必要な「その時」の予約率
-  #   hold_needed_at_2x：予約率が現行の2倍（16%）のとき、必要な3か月後の保有率
+  #   hold_needed_at_2x：予約率が現行の2倍（16%）のとき、必要な3か月後の保有率（1を超えれば不可能）
+  #   booking_rise_needed_all_calls：名簿の切替を含め、案内全体（未保有者1人あたり年4.5件）の
+  #     予約率が何ポイント上がれば見分けられるか
   per_booking_point <- A[["response_base"]] * e * A[["purchase_per_booking"]]  # 12か月、予約率1単位あたり
   full12 <- designs[designs$design == "全店・2割を無作為対照（12か月）", ]
   thresholds <- data.frame(
@@ -195,7 +217,10 @@ pilot_power <- function(A, supply) {
     response = A[["response_base"]], hold_3m = A[["hold_3m"]],
     booking_needed = A[["booking_current"]] + full12$mde / (per_booking_point * A[["hold_3m"]]),
     hold_needed_at_2x = full12$mde /
-      (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])))
+      (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])),
+    booking_rise_needed_all_calls = full12$mde /
+      (A[["branches"]] * A[["calls_per_branch_month"]] * 12 / N *
+         A[["purchase_per_booking"]] * A[["hold_3m"]]))
   list(pilot_expected_effects = effects, pilot_mde = designs,
        pilot_response_precision = response_precision, pilot_thresholds = thresholds)
 }
@@ -216,8 +241,10 @@ run_planning <- function(csv_path, practice_csv, assumptions_csv, output_dir,
   supply <- moment_supply(bank, practice_csv, A)
   tables <- c(list(moment_supply = transform(supply$parts,
                                              eligible = supply$eligible,
-                                             total_per_registrant = supply$per_registrant,
-                                             total_upper = supply$per_registrant_upper)),
+                                             total_per_respondent = supply$per_respondent,
+                                             total_venue = supply$per_respondent_venue,
+                                             total_registered = supply$per_registrant_venue,
+                                             total_upper = supply$per_respondent_upper)),
               economics_v2(A, supply),
               list(monthly_load = monthly_load(A, supply)),
               pilot_power(A, supply))

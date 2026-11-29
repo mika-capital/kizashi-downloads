@@ -7,7 +7,7 @@
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、523人、年1.4回、4,320万円、406万円、1.4pt） | 下記の各ファイル | — |
+| 2–3 | 要約 | 主要な数値（16倍、523人、年0.37回、4,320万円、105万円、1.4pt） | 下記の各ファイル | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
@@ -21,12 +21,12 @@
 | 12 | 図表14 | 三つの名簿の評価 | `bank/forward_totals.csv`、`robustness/*`、`bank/period_sensitivity.csv` | — |
 | 12 | 本文 | 入れ替わる層での予約率比較の検出力 | `planning/roster_test_power.csv` | `roster_test_power()` |
 | 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
-| 14 | 図表17 | 登録者1人あたりの「その時」と現行の案内回数 | `planning/moment_supply.csv`、`planning/economics_checks.csv` | `moment_supply()` |
+| 14 | 図表17 | 場面ごとの選ぶ割合（外部調査と会場の7人）、答えた方1人あたりの「その時」、現行の案内回数 | `planning/moment_supply.csv`、`planning/economics_checks.csv`、`inputs/assumptions.csv` | `moment_supply()` |
 | 14 | 図表18 | 月別の「その時」（1支店） | `planning/monthly_load.csv` | `monthly_load()` |
 | 15 | 図表19 | 4,320万円の計算（全店の案内18万件で、予約率が8%から12%に上がる場合） | `operations/economics_base.csv` | `economics()` |
-| 15 | 図表20 | 本人が選んだ時の案内だけの増収（回答率30%、年16,914件、予約率12・16・20%） | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
+| 15 | 図表20 | 本人が選んだ時の案内だけの増収（回答率30%、年4,382件、予約率12・16・20%）と会場の7人の割合による参考値 | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
 | 15 | 本文 | 特典の上限 | `planning/economics_needed.csv` | `economics_v2()` |
-| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果、見分けるのに必要な予約率と3か月後の保有率 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
+| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果、全店で見分けるのに必要な「その時」の予約率、その時の予約率の精度 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
 | 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
 | 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
 | 23 | 付図A-1 | 預金残高の分布（10・25・50・75・90%点、平均） | `model/balance_quantiles.csv` | `holder_profile()` |
@@ -85,16 +85,16 @@
 
 | ファイル | 列 |
 |---|---|
-| `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`registered_share`（最終登録した人のうち、その場面を選んだ割合。試算に使う）、`registered_people`、`venue_yes_share`（六場面の質問で「聞きたい」を選んだ割合。参考）、`moments_per_registrant`、合計 |
-| `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階 |
+| `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`external_share`（外部調査の選ぶ割合。試算に使う）、`venue_yes_share`・`venue_people`（会場の7人の「聞きたい」の割合。比較）、`registered_share`・`registered_people`（最後に登録した5人の割合。比較）、`moments_per_respondent`・`moments_venue`・`moments_registered`・`moments_upper`、合計（`total_per_respondent` ほか） |
+| `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階、全員が答えた場合の上限、会場の7人の割合による参考値 |
 | `economics_response_grid.csv` | `response`×`booking_at_moment` の `moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
-| `economics_needed.csv` | 予約率ごとの、4,320万円に必要な回答率、全員回答時の上乗せ、登録者1人あたりの上乗せ（特典の上限） |
+| `economics_needed.csv` | 予約率ごとの、4,320万円に必要な回答率（1を超えれば不可能）、全員回答時の上乗せ、答えた方1人あたりの上乗せ（特典の上限） |
 | `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金スプレッドとの比較 |
 | `monthly_load.csv` | 回答率ごとの月別件数（1支店）と案内枠 |
 | `pilot_expected_effects.csv` | 回答率×予約率ごとの想定効果（招待者あたり）。`purchase_effect_6m` は初回購入の増加、`itt_effect_6m`／`itt_effect_12m` は主指標（購入から3か月後も保有している初回購入）の増加＝購入の増加×`hold_3m` |
 | `pilot_mde.csv` | 設計ごとの見分けられる最小の差（`horizon_months`、`baseline`、`icc`） |
 | `pilot_response_precision.csv` | 8支店で招待した人数での回答率の95%区間の半幅 |
-| `pilot_thresholds.csv` | 全店・2割対照・12か月の設計で、対照群の基準値ごとの `mde`、効果を見分けるのに必要な予約率（`booking_needed`、3か月後の保有は `hold_3m`）、予約率16%のときに必要な3か月後の保有率（`hold_needed_at_2x`） |
+| `pilot_thresholds.csv` | 全店・2割対照・12か月の設計で、対照群の基準値ごとの `mde`、効果を見分けるのに必要な予約率（`booking_needed`、3か月後の保有は `hold_3m`）、予約率16%のときに必要な3か月後の保有率（`hold_needed_at_2x`、1を超えれば不可能）、名簿の切替を含め案内全体の予約率が何ポイント上がれば見分けられるか（`booking_rise_needed_all_calls`） |
 | `roster_test_power.csv` | 入れ替わる層に一度ずつ案内したときに見分けられる予約率の差 |
 
 ### results/model/（`R/05_model_details.R`）
