@@ -7,7 +7,7 @@
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、523人、年1.4回、406〜1,218万円、1.4pt） | 下記の各ファイル | — |
+| 2–3 | 要約 | 主要な数値（16倍、523人、年1.4回、4,320万円、406万円、1.4pt） | 下記の各ファイル | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
@@ -23,9 +23,9 @@
 | 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
 | 14 | 図表17 | 登録者1人あたりの「その時」と現行の案内回数 | `planning/moment_supply.csv`、`planning/economics_checks.csv` | `moment_supply()` |
 | 14 | 図表18 | 月別の「その時」（1支店） | `planning/monthly_load.csv` | `monthly_load()` |
-| 15 | 図表19 | 回答率×予約率と上乗せ手数料 | `planning/economics_response_grid.csv` | `economics_v2()` |
-| 15 | 図表20 | 4,320万円からの照合 | `operations/economics_base.csv`、`planning/economics_reconcile.csv`、`planning/economics_needed.csv` | `economics()`、`economics_v2()` |
-| 15 | 本文 | 特典の上限、前提の点検（年14.5%） | `planning/economics_needed.csv`、`planning/economics_checks.csv` | `economics_v2()` |
+| 15 | 図表19 | 4,320万円の計算（全店の案内18万件で、予約率が8%から12%に上がる場合） | `operations/economics_base.csv` | `economics()` |
+| 15 | 図表20 | 本人が選んだ時の案内だけの増収（回答率30%、年16,914件、予約率12・16・20%） | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
+| 15 | 本文 | 特典の上限 | `planning/economics_needed.csv` | `economics_v2()` |
 | 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果、見分けるのに必要な予約率と3か月後の保有率 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
 | 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
 | 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
