@@ -13,7 +13,7 @@
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
 | 6 | 点検表 | 記録数・不明件数・不一致件数 | `bank/audit.csv` | `run_analysis()` |
 | 7 | 図表5・6 | 全体の比と同じ時期で比べた比（マンテル・ヘンツェル法） | `bank/mh_risk_ratio.csv`、`robustness/contact_mh.csv`、`bank/audit.csv` | `mh_ratio()` |
-| 8 | 図表7 | 仮説と判定（結果は各分析の出力を引用） | 各ファイル | — |
+| 8 | 図表7 | 発表の二つの問いと頑健性の確認R1〜R5（結果は各分析の出力を引用） | `robustness/roster_overlap3.csv`、`robustness/roster_stability.csv`、`bank/forward_totals.csv`、`robustness/forward_bootstrap.csv`、`planning/moment_supply.csv`、`planning/pilot_*.csv` | — |
 | 10 | 図表10 | 三つの名簿の年齢層別選定率 | `robustness/roster_age_rates3.csv` | `roster_options()` |
 | 10 | 図表11 | 三つの名簿の構成 | `robustness/roster_profile3.csv`、`robustness/roster_overlap3.csv` | `roster_options()` |
 | 11 | 図表12 | 後続記録で見つけた保有者の差と95%区間 | `bank/forward_totals.csv`、`robustness/forward_bootstrap.csv` | `validate_forward()`、`forward_bootstrap()` |
