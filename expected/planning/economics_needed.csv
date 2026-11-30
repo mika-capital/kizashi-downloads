@@ -1,4 +1,4 @@
-"booking_at_moment","response_needed_for_presented","fee_at_full_response_manyen","incentive_breakeven_yen_per_respondent"
-0.12,12.3243759312607,350.524848,88.1867887692462
-0.16,6.16218796563033,701.049696,176.373577538492
-0.2,4.10812531042022,1051.574544,264.560366307739
+"booking_at_moment","response_needed_for_presented","fee_at_full_response_manyen","incentive_breakeven_yen_per_registrant"
+0.12,3.6973127793782,1168.41616,293.955962564154
+0.16,1.8486563896891,2336.83232,587.911925128308
+0.2,1.23243759312607,3505.24848,881.867887692463
