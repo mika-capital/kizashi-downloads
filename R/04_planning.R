@@ -11,8 +11,8 @@
 #   2. 発表時の年4,320万円は、どの条件なら成り立つか（試算の照合）。
 #   3. 回答率と予約率の組み合わせで、上乗せ手数料はいくらになるか（感度）。
 #   4. 導入と運用の費用（仮定）を、どの予約率なら回収できるか。
-#   5. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。招待の方法は、
-#      同じ条件のお客さまの中で比べる。
+#   5. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。いつ診断は手続きの中で聞き
+#      （答えない選択もできる）、聞く経路ごとの人数と回答率の精度も出す。
 
 read_assumptions <- function(path) {
   a <- read.csv(path, fileEncoding = "UTF-8", stringsAsFactors = FALSE)
@@ -72,7 +72,15 @@ moment_supply <- function(bank, practice_csv, A) {
   parts$moments_venue_yes <- base * parts$venue_yes_share         # 参考：会場の7人の「聞きたい」
   # 上限：当てはまる場面をすべて選び、賞与もすべて自行に入金される場合
   parts$moments_upper <- with(parts, applies_share * times_per_year)
+  # 回答率 r のときの登録者1人あたりの「その時」。その場面で投資を考える方は答えると置くため、
+  # 登録者の中の割合は min(1, 外部調査の割合 ÷ r)。案内件数（未保有者 × r × この値）は、
+  # r が外部調査の割合（最大19.7%）以上なら r によらない（答える人が増えても、増えるのは
+  # その場面を選ばない方である）。
+  per_moment_at <- function(r) base * pmin(1, parts$external_share / r)
   list(parts = parts, eligible = nrow(d),
+       per_moment_at = per_moment_at,
+       per_registrant_at = function(r) sum(per_moment_at(r)),
+       response_floor = max(parts$external_share),
        per_registrant = sum(parts$moments_per_registrant),
        per_registrant_venue = sum(parts$moments_venue_registered),
        per_respondent_venue_yes = sum(parts$moments_venue_yes),
@@ -90,7 +98,7 @@ economics_v2 <- function(A, supply) {
   grid <- expand.grid(response = seq(0.05, 1, by = 0.05),
                       booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                                             A[["booking_kizashi_25x"]]))
-  grid$moment_calls <- N * grid$response * e
+  grid$moment_calls <- N * grid$response * vapply(grid$response, supply$per_registrant_at, numeric(1))
   grid$coverage_of_slots <- pmin(grid$moment_calls, slots) / slots
   grid$delta_fee_yen <- pmin(grid$moment_calls, slots) * value_per_call(grid$booking_at_moment)
   grid$delta_fee_manyen <- grid$delta_fee_yen / 10000
@@ -116,15 +124,13 @@ economics_v2 <- function(A, supply) {
               e_venue, venue_calls, venue_calls * v12 / 10000),
     unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年", "%", "回/人・年", "件/年",
              "万円/年"))
+  # 全員が答えても「その時」の案内は増えない（回答率が response_floor 以上なら同じ）。
   needed <- data.frame(
     booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                           A[["booking_kizashi_25x"]]),
-    response_needed_for_presented = presented / (N * e * value_per_call(
-      c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]]))),
-    fee_at_full_response_manyen = pmin(N * e, slots) * value_per_call(
+    fee_at_full_response_manyen = pmin(N * supply$per_registrant_at(1), slots) * value_per_call(
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])) / 10000,
-    incentive_breakeven_yen_per_registrant = e * value_per_call(
-      c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])))
+    response_floor = supply$response_floor)
   checks <- data.frame(
     metric = c("年間案内枠", "未保有者1人あたりの年間案内", "現行の仮定が含む年間の初回購入率",
                "案内1件の上乗せ手数料（予約率12%）", "預金100万円の預金スプレッド（年）",
@@ -144,7 +150,6 @@ economics_v2 <- function(A, supply) {
 #   年あたりの費用（毎年の費用＋初期費用÷回収期間）÷（年間の案内枠×予約後の購入率×初回購入額×販売手数料率）
 # 本機能の試算（本人が選んだ時の案内）がそのうちどれだけを賄うかと、参考として本機能の分だけで
 # 賄う場合の「その時」の予約率も並べる。全行の経営目標シナリオ（4pt上昇）での回収期間も出す。
-# 特典の費用は、招待の比較の結果で決めるため含めない。
 adoption_cost <- function(A, supply) {
   dev <- A[["dev_person_months"]] * A[["dev_cost_per_person_month"]]
   trainees <- A[["branches"]] * A[["training_staff_per_branch"]]
@@ -221,10 +226,9 @@ monthly_load <- function(A, supply) {
   shares <- rbind(maturity = rep(1 / 12, 12),
                   bonus = c(0, 0, 0, 0, 0, 0.25, 0.25, 0, 0, 0, 0, 0.5),
                   nisa = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0))
-  per_person <- p$moments_per_registrant
   rows <- list()
   for (r in c(A[["response_base"]], A[["response_high"]], 1)) {
-    calls <- per_branch * r * colSums(shares * per_person)
+    calls <- per_branch * r * colSums(shares * supply$per_moment_at(r))
     rows[[length(rows) + 1L]] <- data.frame(response = r, month = 1:12,
                                             calls_per_branch = calls,
                                             capacity = A[["calls_per_branch_month"]])
@@ -254,7 +258,8 @@ pilot_power <- function(A, supply) {
                                                A[["booking_kizashi_25x"]]))
   # 主指標は「初回購入のうち、購入から3か月後も保有している人」。対照群の基準値
   # （baseline_purchase_6m_*）も同じ定義で置いているため、効果にも3か月後の保有率を掛ける。
-  effects$purchase_effect_6m <- with(effects, response * e * months / 12 *
+  e_at <- vapply(effects$response, supply$per_registrant_at, numeric(1))
+  effects$purchase_effect_6m <- with(effects, response * e_at * months / 12 *
                                        (booking_at_moment - A[["booking_current"]]) *
                                        A[["purchase_per_booking"]])
   effects$itt_effect_6m <- effects$purchase_effect_6m * A[["hold_3m"]]
@@ -280,7 +285,7 @@ pilot_power <- function(A, supply) {
         mde_individual(2 * p0, N * (1 - A[["holdout_share"]]), N * A[["holdout_share"]], A))
   }
   designs <- do.call(rbind, designs)
-  # 回答率は1か月目に招待者全員で測れる。その精度（95%区間の半幅）。
+  # 回答率は1か月目に、聞いた方全員で測れる。その精度（95%区間の半幅）。
   response_precision <- data.frame(
     invited = n_pilot / 2,
     response = c(A[["response_low"]], A[["response_base"]], A[["response_high"]]),
@@ -299,21 +304,19 @@ pilot_power <- function(A, supply) {
     booking_needed = A[["booking_current"]] + full12$mde / (per_booking_point * A[["hold_3m"]]),
     hold_needed_at_2x = full12$mde /
       (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])))
-  # 招待の比較（付録D）。満期のお知らせに同封する招待（B）は満期が近い方にしか届かないため、
-  # 満期が近い招待者の中で通常の招待（A）と比べる。特典つき（C）は、それ以外の招待者の中でAと比べる。
-  invited <- n_pilot / 2
-  near <- invited * supply$parts$applies_share[supply$parts$moment == "定期預金の満期"] *
-    A[["invite_compare_months"]] / 12
+  # 聞く経路（付録D）。8支店の聞く側（半数）のうち、運用の期間に満期が来る方は満期の手続き
+  # （お知らせ・窓口）で、それ以外の方はアプリ通知・メールで聞く。どちらも答えない選択ができる。
+  # 経路ごとの人数と、回答率の95%区間の半幅（回答率は基準値）。
+  asked <- n_pilot / 2
+  near <- asked * supply$parts$applies_share[supply$parts$moment == "定期預金の満期"] *
+    A[["channel_window_months"]] / 12
   r0 <- A[["response_base"]]
-  z <- qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])
   invitation <- data.frame(
-    comparison = c("A（通常）とB（満期のお知らせに同封）", "A（通常）とC（特典つき）"),
-    population = c("満期が近い招待者", "それ以外の招待者"),
-    people = c(near, invited - near),
-    per_arm = c(near, invited - near) / 2,
+    channel = c("満期の手続き（お知らせ・窓口）", "アプリ通知・メール"),
+    population = c("運用期間に満期が来る方", "それ以外の方"),
+    people = c(near, asked - near),
     response = r0)
-  invitation$half_width_95 <- qnorm(0.975) * sqrt(r0 * (1 - r0) / invitation$per_arm)
-  invitation$mde <- z * sqrt(2 * r0 * (1 - r0) / invitation$per_arm)
+  invitation$half_width_95 <- qnorm(0.975) * sqrt(r0 * (1 - r0) / invitation$people)
   list(pilot_expected_effects = effects, pilot_mde = designs,
        pilot_response_precision = response_precision, pilot_thresholds = thresholds,
        pilot_invitation = invitation)
