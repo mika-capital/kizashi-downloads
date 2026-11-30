@@ -139,9 +139,11 @@ economics_v2 <- function(A, supply) {
 
 # 03　導入と運用の費用（仮定）と、回収できる予約率（図表28） ------------------------
 # 費用の値はすべて仮定（assumptions.csv の kind＝仮定）で、導入時の見積もりと行内の人件費で
-# 置き換える。販売への効果を確かめる対象は「本人が選んだ時」の案内（回答率の基準値）なので、
-# その上乗せ手数料が「毎年の費用＋初期費用÷回収期間」に届く予約率を求める。
-# 全行の経営目標シナリオ（年18万件の平均予約率が4pt上がる）での回収期間も並べる。
+# 置き換える。費用はキザシ全体（名簿の作り直し、いつ診断、今日の5件、停止の照合）にかかるため、
+# 回収の条件は全行の案内（年18万件）の平均予約率の上昇幅で表す：
+#   年あたりの費用（毎年の費用＋初期費用÷回収期間）÷（年間の案内枠×予約後の購入率×初回購入額×販売手数料率）
+# 本機能の試算（本人が選んだ時の案内）がそのうちどれだけを賄うかと、参考として本機能の分だけで
+# 賄う場合の「その時」の予約率も並べる。全行の経営目標シナリオ（4pt上昇）での回収期間も出す。
 # 特典の費用は、招待の比較の結果で決めるため含めない。
 adoption_cost <- function(A, supply) {
   dev <- A[["dev_person_months"]] * A[["dev_cost_per_person_month"]]
@@ -173,6 +175,8 @@ adoption_cost <- function(A, supply) {
   cost_year <- per_year(initial, annual, A[["payback_years"]])
   fee_at <- function(b) calls * (b - A[["booking_current"]]) * fee_per_booking_unit
   target_fee <- slots * (A[["booking_kizashi"]] - A[["booking_current"]]) * fee_per_booking_unit
+  bank_uplift <- function(cost) 100 * cost / (slots * fee_per_booking_unit)       # pt
+  feature_uplift <- 100 * calls * (A[["booking_kizashi"]] - A[["booking_current"]]) / slots
   summary <- data.frame(
     metric = c("初期費用", "毎年の費用", "回収期間", "年あたりの費用（初期費用を回収期間で割った分を含む）",
                "本人が選んだ時の案内（回答率の基準値）", "その時の予約率1pt上昇あたりの上乗せ手数料",
@@ -180,16 +184,24 @@ adoption_cost <- function(A, supply) {
                "毎年の費用だけを賄うその時の予約率",
                "予約率12%の上乗せ手数料−年あたりの費用", "予約率16%の上乗せ手数料−年あたりの費用",
                "予約率20%の上乗せ手数料−年あたりの費用",
-               "全行の経営目標シナリオで初期費用を回収する期間"),
+               "全行の経営目標シナリオで初期費用を回収する期間",
+               "全行の予約率1pt上昇あたりの上乗せ手数料",
+               "費用を回収できる全行の平均予約率の上昇幅", "同・全行の平均予約率",
+               "毎年の費用だけを賄う全行の予約率の上昇幅",
+               "本機能の分（その時の予約率12%）による全行の予約率の上昇幅",
+               "回収に必要な上昇幅のうち本機能の分が賄う割合"),
     value = c(initial / 1e4, annual / 1e4, A[["payback_years"]], cost_year / 1e4, calls,
               calls * 0.01 * fee_per_booking_unit / 1e4, 100 * breakeven(cost_year),
               breakeven(cost_year) / A[["booking_current"]], 100 * breakeven(annual),
               (fee_at(A[["booking_kizashi"]]) - cost_year) / 1e4,
               (fee_at(A[["booking_kizashi_2x"]]) - cost_year) / 1e4,
               (fee_at(A[["booking_kizashi_25x"]]) - cost_year) / 1e4,
-              12 * initial / (target_fee - annual)),
+              12 * initial / (target_fee - annual),
+              slots * 0.01 * fee_per_booking_unit / 1e4,
+              bank_uplift(cost_year), 100 * A[["booking_current"]] + bank_uplift(cost_year),
+              bank_uplift(annual), feature_uplift, feature_uplift / bank_uplift(cost_year)),
     unit = c("万円", "万円/年", "年", "万円/年", "件/年", "万円/年", "%", "倍", "%", "万円/年", "万円/年",
-             "万円/年", "か月"))
+             "万円/年", "か月", "万円/年", "pt", "%", "pt", "pt", "割合"))
   # 感度：開発費（半分・基準・2倍）と回収期間（3年・5年）
   sens <- expand.grid(dev_multiplier = c(0.5, 1, 2), payback_years = c(3, 5))
   sens$initial_manyen <- (sens$dev_multiplier * dev +
@@ -197,6 +209,7 @@ adoption_cost <- function(A, supply) {
   sens$annual_manyen <- (annual + (sens$dev_multiplier - 1) * A[["maintenance_rate"]] * dev) / 1e4
   sens$cost_per_year_manyen <- sens$annual_manyen + sens$initial_manyen / sens$payback_years
   sens$breakeven_booking <- breakeven(sens$cost_per_year_manyen * 1e4)
+  sens$breakeven_bank_uplift_pt <- bank_uplift(sens$cost_per_year_manyen * 1e4)
   list(cost_items = items, cost_summary = summary, cost_sensitivity = sens)
 }
 
