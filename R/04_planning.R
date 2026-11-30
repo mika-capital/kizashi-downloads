@@ -1,16 +1,16 @@
-# 04　経営試算・費用（仮定）と検証設計（最終報告書 3.5〜3.7・4.4 図表17〜21・28、付録C・D）
+# 04　経営試算・費用と検証設計（最終報告書 3.5〜3.7・4.4 図表17〜21・28、付録C・D）
 # 著者：Mika Limonova
-# 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/assumptions.csv（仮定・
-#       外部資料の値と出所の一覧）、inputs/practice_counts.csv（会場アンケート。比較用）。
-# 追加パッケージは不要。数値の「種類」（実測・仮定・外部資料）は assumptions.csv の
-# kind 列で管理し、本文の表示もこの列に合わせる。
+# 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/assumptions.csv（前提・
+#       外部資料の値と出所・算出の式の一覧）、inputs/practice_counts.csv（会場アンケート。比較用）。
+# 追加パッケージは不要。数値の「種類」（外部資料・外部資料から算出・発表資料の前提・提案など）は
+# assumptions.csv の kind 列で、出所と算出の式は source 列で管理し、本文の表示もこの列に合わせる。
 #
 # この章で答える問い
 #   1. キザシは全店の案内（年18万件）を本人が選んだ時に行う（キザシの試算：年4,320万円）。
 #      そのうち、外部調査で投資の意向を確かめられる場面（七つ）の案内は何件か（会場の結果とも比べる）。
 #   2. キザシの試算と、外部調査で裏付けられる分の照合。
 #   3. 回答率と予約率の組み合わせで、裏付けのある分の上乗せ手数料はいくらになるか（感度）。
-#   4. 導入と運用の費用（仮定）は、予約率が何pt上がれば回収できるか（見込む上昇4ptとの比較）。
+#   4. 導入と運用の費用は、予約率が何pt上がれば回収できるか（見込む上昇4ptとの比較）。
 #   5. 8支店の試行で、どの大きさの差なら見分けられるか（検出力。効果は裏付けのある分だけの
 #      控えめな見方と、キザシの試算どおりの場合の二通り）。いつ診断は手続きの中で聞き
 #      （答えない選択もできる）、聞く経路ごとの人数と回答率の精度も出す。
@@ -55,27 +55,28 @@ moment_supply <- function(bank, practice_csv, A) {
   adult <- d$X1_age != "0_20歳未満"
   age_20_59 <- d$X1_age %in% c("1_20代", "2_30代", "3_40代", "4_50代")
   # 七つの場面。最初の三つ（満期・賞与・NISA）は11月11日の会場でも聞いた場面。
-  # 当てはまる割合は授業データから求め、授業データにない出来事（子ども・就職・定年・相続）は
-  # 公的統計と仮定を掛ける（assumptions.csv）。
+  # 当てはまる割合は授業データから求め、授業データにない出来事（賞与の有無・子ども・就職・定年・
+  # 相続）は公的統計から求めた割合を掛ける（assumptions.csv。算出の式は source 列）。
   # 時期が分かる割合：いつ診断は既定で全員に聞く（答えない選択もできる）ため、賞与・初任給・
   # 退職金の時期は入金か本人の回答で分かる。相続だけは時期を予め答えられないため、相続した
   # 資金がA銀行に残り、手続きで分かる割合を掛ける。
   parts <- data.frame(
     moment = c("定期預金の満期", "賞与の入金", "NISA枠の年末案内", "こどもNISAの年間枠",
                "初任給の入金", "退職金の受け取り", "相続した資金の受け取り"),
-    applies_to = c("記録上「定期預金あり」", "給与所得の職種", "20歳以上",
+    applies_to = c("記録上「定期預金あり」", "給与所得の職種×賞与のある事業所", "20歳以上",
                    "20〜59歳×児童のいる世帯÷20〜59歳人口",
-                   "20代の給与所得×その年に働き始める割合",
-                   "50代の給与所得×その年に60歳×退職給付制度あり",
+                   "20代×その年に大学・大学院を出て働き始める割合",
+                   "50代の給与所得×その年に60歳×60歳定年×退職給付制度あり",
                    "20歳以上×（死亡数×相続人÷20歳以上人口）"),
     timing_from = c("預金台帳の満期日", "入金、または本人の回答（夏・冬）", "制度の暦（11月）",
                     "制度の暦（1月）", "入金、または本人の回答（4月）", "本人の回答（退職の予定）",
                     "相続の手続き（資金がA銀行に残る場合）"),
-    applies_share = c(mean(d$X16_toutcome == "1_有"), mean(is_sal), mean(adult),
+    applies_share = c(mean(d$X16_toutcome == "1_有"), mean(is_sal) * A[["bonus_paid_share"]],
+                      mean(adult),
                       mean(age_20_59) * A[["kids_households"]] / A[["pop_20_59"]],
-                      mean(is_sal & d$X1_age == "1_20代") * A[["first_job_share"]],
+                      mean(d$X1_age == "1_20代") * A[["first_job_share"]],
                       mean(is_sal & d$X1_age == "4_50代") * A[["retire_share"]] *
-                        A[["retirement_plan_share"]],
+                        A[["retire_age60_share"]] * A[["retirement_plan_share"]],
                       mean(adult) * A[["deaths_per_year"]] * A[["heirs_per_death"]] / A[["pop_20plus"]]),
     observable_share = c(1, 1, 1, 1, 1, 1, A[["inheritance_observable"]]),
     times_per_year = c(A[["maturity_per_year"]], A[["bonus_per_year"]], A[["nisa_per_year"]],
@@ -128,7 +129,9 @@ economics_v2 <- function(A, supply) {
   N <- supply$eligible
   e <- supply$per_registrant
   presented <- slots * value_per_call(A[["booking_kizashi"]])
-  grid <- expand.grid(response = seq(0.05, 1, by = 0.05),
+  # 回答率は5%刻みに、低・基準・高（assumptions.csv の response_*）を加える。
+  grid <- expand.grid(response = sort(unique(round(c(seq(0.05, 1, by = 0.05), A[["response_low"]],
+                                                     A[["response_base"]], A[["response_high"]]), 6))),
                       booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                                             A[["booking_kizashi_25x"]]))
   grid$moment_calls <- N * grid$response * vapply(grid$response, supply$per_registrant_at, numeric(1))
@@ -141,7 +144,8 @@ economics_v2 <- function(A, supply) {
   reconcile <- data.frame(
     step = c("キザシの試算：全店の案内18万件を本人が選んだ時に行い、予約率8%→12%（費用控除前）",
              "未保有者1人あたりの年間案内（案内枠18万件÷未保有者）",
-             "外部調査で裏付けられる『その時』の案内（年、七つの場面、回答率30%）",
+             sprintf("外部調査で裏付けられる『その時』の案内（年、七つの場面、回答率%g%%）",
+                     100 * A[["response_base"]]),
              "同・案内枠18万件に占める割合",
              "同・上乗せ手数料（予約率12%、費用控除前。キザシの試算の内数）",
              "参考：満期・賞与・NISAの登録者1人あたりの『その時』（年、外部調査から）",
@@ -158,7 +162,7 @@ economics_v2 <- function(A, supply) {
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])) / 10000,
     response_floor = supply$response_floor)
   checks <- data.frame(
-    metric = c("年間案内枠", "未保有者1人あたりの年間案内", "現行の仮定が含む年間の初回購入率",
+    metric = c("年間案内枠", "未保有者1人あたりの年間案内", "発表資料の前提が含む年間の初回購入率",
                "案内1件の上乗せ手数料（予約率12%）", "預金100万円の預金スプレッド（年）",
                "販売手数料100万円分（一度きり）", "販売手数料が預金スプレッドの何年分か"),
     value = c(slots, slots / N, slots * A[["booking_current"]] * A[["purchase_per_booking"]] / N,
@@ -169,9 +173,10 @@ economics_v2 <- function(A, supply) {
        economics_needed = needed, economics_checks = checks)
 }
 
-# 03　導入と運用の費用（仮定）と、回収できる予約率（図表28） ------------------------
-# 費用の値はすべて仮定（assumptions.csv の kind＝仮定）で、導入時の見積もりと行内の人件費で
-# 置き換える。費用はキザシ全体（名簿の作り直し、いつ診断、今日の5件、停止の照合）にかかるため、
+# 03　導入と運用の費用と、回収できる予約率（図表28） ----------------------------------
+# 費用の値は、外部資料から求めた単価（開発の人月単価、保守の割合、人件費、償却年数）と、本提案の
+# 見積もり（人月・研修時間・本部の人数）の積で、導入時の見積もりと行内の人件費で置き換える
+# （assumptions.csv の source 列）。費用はキザシ全体（名簿の作り直し、いつ診断、今日の5件、停止の照合）にかかるため、
 # 回収の条件は全店の案内（年18万件）の平均予約率の上昇幅で表す：
 #   年あたりの費用（毎年の費用＋初期費用÷回収期間）÷（年間の案内枠×予約後の購入率×初回購入額×販売手数料率）
 # これは回収に必要な上昇（損益分岐）で、見込む上昇（キザシの試算、8%→12%の4pt）とは別の値である。

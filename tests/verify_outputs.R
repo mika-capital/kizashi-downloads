@@ -53,32 +53,55 @@ check("入れ替わり 現行→推奨4項目（人）", ov$entered[ov$from == "
 eb <- read(file.path(results, "operations/economics_base.csv"))
 check("発表時の試算（円/年）", eb$sales_fees_yen[eb$method == "増分"], 43200000)
 ms <- read(file.path(results, "planning/moment_supply.csv"))
-check("外部調査で裏付けられる「その時」の案内（件/年、七つの場面）", round(ms$total_backed_calls[1]), 22143)
-check("満期・賞与・NISAの登録者1人あたり（回/年、外部調査から）", round(ms$total_per_registrant_core[1], 2), 1.71)
-check("参考：同・会場で登録した5人の割合から（回/年）", round(ms$total_venue_registered[1], 2), 2.08)
+check("外部調査で裏付けられる「その時」の案内（件/年、七つの場面）", round(ms$total_backed_calls[1]), 19459)
+check("満期・賞与・NISAの登録者1人あたり（回/年、外部調査から）", round(ms$total_per_registrant_core[1], 2), 2.41)
+check("参考：同・会場で登録した5人の割合から（回/年）", round(ms$total_venue_registered[1], 2), 1.86)
 gr <- read(file.path(results, "planning/economics_response_grid.csv"))
-g30 <- gr[abs(gr$response - 0.3) < 1e-9, ]
-check("裏付けのある分 回答率30%・予約率12%（万円/年）", round(g30$delta_fee_manyen[abs(g30$booking_at_moment - 0.12) < 1e-9]), 531)
-check("裏付けのある分 回答率30%・予約率20%（万円/年）", round(g30$delta_fee_manyen[abs(g30$booking_at_moment - 0.20) < 1e-9]), 1594)
+g19 <- gr[abs(gr$response - 0.19) < 1e-9, ]
+check("裏付けのある分 回答率19%・予約率12%（万円/年）", round(g19$delta_fee_manyen[abs(g19$booking_at_moment - 0.12) < 1e-9]), 467)
+check("裏付けのある分 回答率19%・予約率20%（万円/年）", round(g19$delta_fee_manyen[abs(g19$booking_at_moment - 0.20) < 1e-9]), 1401)
 rc <- read(file.path(results, "planning/economics_reconcile.csv"))
-check("裏付けのある案内が案内枠18万件に占める割合（%）", round(rc$value[grepl("占める割合", rc$step)], 1), 12.3)
+check("裏付けのある案内が案内枠18万件に占める割合（%）", round(rc$value[grepl("占める割合", rc$step)], 1), 10.8)
 cs <- read(file.path(results, "planning/cost_summary.csv"))
 cv <- setNames(cs$value, cs$metric)
-check("導入の初期費用（万円、仮定）", round(cv[["初期費用"]]), 960)
-check("毎年の費用（万円/年、仮定）", round(cv[["毎年の費用"]]), 328)
-check("費用を回収できる予約率の上昇幅（pt、全店18万件）", round(cv[["費用を回収できる予約率の上昇幅（全店18万件）"]], 1), 0.6)
-check("見込む上昇（4pt）÷回収に必要な上昇（倍）", round(cv[["見込む上昇÷回収に必要な上昇"]], 2), 6.67)
-check("参考：裏付けのある案内だけで回収できる予約率（%）", round(cv[["裏付けのある案内だけで費用を回収できる予約率"]], 1), 12.9)
+check("導入の初期費用（万円）", round(cv[["初期費用"]]), 1043)
+check("毎年の費用（万円/年）", round(cv[["毎年の費用"]]), 327)
+check("費用を回収できる予約率の上昇幅（pt、全店18万件）", round(cv[["費用を回収できる予約率の上昇幅（全店18万件）"]], 1), 0.5)
+check("見込む上昇（4pt）÷回収に必要な上昇（倍）", round(cv[["見込む上昇÷回収に必要な上昇"]], 2), 8.06)
+check("参考：裏付けのある案内だけで回収できる予約率（%）", round(cv[["裏付けのある案内だけで費用を回収できる予約率"]], 1), 12.6)
 iv <- read(file.path(results, "planning/pilot_invitation.csv"))
 check("満期の手続きで聞く方（8支店・4か月、人）", round(iv$people[grepl("満期", iv$population)]), 169)
-g50 <- gr[abs(gr$response - 0.5) < 1e-9, ]
-check("裏付けのある分 回答率50%・予約率12%（万円/年）", round(g50$delta_fee_manyen[abs(g50$booking_at_moment - 0.12) < 1e-9]), 532)
+g36 <- gr[abs(gr$response - 0.36) < 1e-9, ]
+check("裏付けのある分 回答率36%・予約率12%（万円/年）", round(g36$delta_fee_manyen[abs(g36$booking_at_moment - 0.12) < 1e-9]), 485)
 ml <- read(file.path(results, "planning/monthly_load.csv"))
-check("回答率50%の11月の裏付けのある案内（1支店、件）", round(ml$calls_per_branch[abs(ml$response - 0.5) < 1e-9 & ml$month == 11]), 158)
+check("回答率36%の11月の裏付けのある案内（1支店、件）", round(ml$calls_per_branch[abs(ml$response - 0.36) < 1e-9 & ml$month == 11]), 158)
 mc <- read(file.path(results, "model/model_coefficients.csv"))
 check("推奨4項目 所得「高」のオッズ比", round(mc$odds_ratio[mc$roster == "adjusted4" & mc$term == "X4_salary_3_高"], 2), 1.47)
 fa <- read(file.path(results, "model/forward_auc.csv"))
 check("後続記録のAUC 推奨4項目（4窓の合計）", round(fa$auc[fa$roster == "adjusted4" & fa$window == "4窓の合計"], 3), 0.569)
+
+# 前提値の算出の照合：assumptions.csv の「外部資料から算出」などの値を、source 列に書いた
+# 公開資料の数値から計算し直して一致を確かめる（丸めの幅の中で一致すればよい）。
+cat("\n前提値の算出\n")
+asm <- read(file.path(root, "inputs", "assumptions.csv"))
+A <- setNames(as.numeric(asm$value), asm$parameter)
+nisa_rate <- (2821e4 - 2559e4) / (A[["pop_20plus"]] - 2821e4)
+slides_rate <- A[["branches"]] * A[["calls_per_branch_month"]] * 12 * A[["booking_current"]] *
+  A[["purchase_per_booking"]] / a[["nonholders"]]
+derived <- list(
+  list("案内枠（3人×5件×20営業日）", A[["calls_per_branch_month"]], 3 * 5 * 20, 0),
+  list("満期の回数（残存1年以内÷定期預金）", A[["maturity_per_year"]], (101712 + 128366 + 197498) / 484103, 0.005),
+  list("相続人（相続人÷被相続人）", A[["heirs_per_death"]], 493955 / 206485, 0.005),
+  list("初任給（大学・大学院の就職者÷20代）", A[["first_job_share"]], (449638 + 60674 + 11388) / 11459171, 5e-5),
+  list("その年に60歳（55〜59歳÷5÷50代）", A[["retire_share"]], 8461779 / 5 / 18070695, 5e-5),
+  list("対照群の購入率・低（NISAを始める割合）", A[["baseline_purchase_6m_low"]], nisa_rate * 0.5 * A[["hold_3m"]], 5e-4),
+  list("対照群の購入率・高（発表資料の前提）", A[["baseline_purchase_6m_high"]], slides_rate * 0.5 * A[["hold_3m"]], 5e-4),
+  list("対照群の購入率・中（低と高の中点）", A[["baseline_purchase_6m_mid"]],
+       (nisa_rate + slides_rate) * 0.5 * A[["hold_3m"]] / 2, 5e-4),
+  list("人件費（円/時間）", A[["staff_cost_per_hour"]], 6989000 * 610565 / 472669 / (160.5 * 12), 5),
+  list("本部の担当者1人の年間人件費（円）", A[["ops_cost_per_fte_year"]], 6989000 * 610565 / 472669, 5000),
+  list("本部の運用（4業務×月8時間÷月160.5時間）", A[["ops_fte"]], 4 * 8 / 160.5, 0.005))
+for (x in derived) check(x[[1]], x[[2]], round(x[[3]], 6), x[[4]])
 
 cat("\n照合したファイル：", length(files), "\n")
 if (length(problems)) {
