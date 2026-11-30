@@ -1,13 +1,13 @@
 # 報告書の図表と出力ファイルの対応
 
-報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月26日、30頁）。
+報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月30日、30頁）。数値はタグ `report-2026-11-30` の版で計算した。
 頁は報告書PDFの頁番号。出力はすべて `results/` 以下（照合用の参照値は `expected/` 以下、同じ構成）。
 
 ## 図表ごとの対応
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、523人、年1.2回、4,320万円、351万円、1.4pt） | 下記の各ファイル | — |
+| 2–3 | 要約 | 主要な数値（16倍、523人、年1.2回、4,320万円＝全行の経営目標シナリオ、351万円＝本機能の試算と全行の予約率8.00%→8.32%、費用の仮定 初期960万円・毎年328万円、回収に必要な予約率15%、1.4pt） | 下記の各ファイル、`planning/cost_summary.csv` | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
@@ -24,10 +24,15 @@
 | 14 | 図表17 | 場面ごとの選ぶ割合（外部調査を登録者の中の割合に直した値と、会場で登録した5人）、登録者1人あたりの「その時」、現行の案内回数 | `planning/moment_supply.csv`、`planning/economics_checks.csv`、`inputs/assumptions.csv` | `moment_supply()` |
 | 14 | 図表18 | 月別の「その時」（1支店） | `planning/monthly_load.csv` | `monthly_load()` |
 | 15 | 図表19 | 4,320万円の計算（全店の案内18万件で、予約率が8%から12%に上がる場合） | `operations/economics_base.csv` | `economics()` |
-| 15 | 図表20 | 本人が選んだ時の案内だけの増収（回答率30%、年14,605件、予約率12・16・20%）と会場で登録した5人の割合による参考値 | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
+| 15 | 図表20 | 本機能の試算：本人が選んだ時の案内だけの増収（回答率30%、年14,605件、予約率12・16・20%）、費用（仮定）を差し引いた額、会場で登録した5人の割合による参考値 | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
+| 15 | 本文 | 本機能の試算を全行の平均予約率に直した値（8.00%→8.32%） | `planning/economics_reconcile.csv` | `economics_v2()` |
 | 15 | 本文 | 特典の上限 | `planning/economics_needed.csv` | `economics_v2()` |
 | 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果、見分けるのに必要な予約率と3か月後の保有率 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
+| 16 | 本文 | 費用を回収できる予約率との比較 | `planning/cost_summary.csv`、`planning/pilot_thresholds.csv` | `adoption_cost()`、`pilot_power()` |
+| 19 | 図表24・25 | 判断1・2の条件（回収に必要な予約率の倍率、年あたりの費用） | `planning/cost_summary.csv` | `adoption_cost()` |
 | 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
+| 20 | 図表28 | 導入と運用の費用（仮定）：項目別の初期・毎年の金額 | `planning/cost_items.csv` | `adoption_cost()` |
+| 20 | 本文 | 回収の条件（年あたりの費用、回収できる予約率、12%での不足額、開発費を半分〜2倍にした場合、全行の経営目標シナリオでの回収期間） | `planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
 | 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
 | 23 | 付図A-1 | 預金残高の分布（10・25・50・75・90%点、平均） | `model/balance_quantiles.csv` | `holder_profile()` |
 | 24 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
@@ -36,8 +41,9 @@
 | 26 | 付図B-1 | 記録区間の固定効果（区間1＝1のオッズ比） | `model/model_period_effects.csv` | `model_estimates()` |
 | 26 | 付表B-5 | 当てはまり（対数尤度・AIC・McFadden R²）と後続記録のAUC・AR | `model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
 | 27 | 付表C-1 | 前提の一覧 | `inputs/assumptions.csv`（入力） | `read_assumptions()` |
+| 28 | 付表D-2 | 招待の比べ方：満期が近い招待者の中でAとB、それ以外の招待者の中でAとCを比べたときの人数と見分けられる差 | `planning/pilot_invitation.csv` | `pilot_power()` |
 
-図表2・8・9・22〜26・28・29、付表A-1・D-1・D-2・E-1 は、分析の出力ではなく設計・計画・記録の表である。
+図表2・8・9・22・23・26・29、付表A-1・D-1・E-1 は、分析の出力ではなく設計・計画・記録の表である（図表24・25は判断の条件に費用の試算を引用する）。
 
 ## 列の定義
 
@@ -86,7 +92,7 @@
 | ファイル | 列 |
 |---|---|
 | `moment_supply.csv` | 場面ごとの `applies_share`（当てはまる割合）、`observable_share`（銀行が気づける割合）、`times_per_year`、`external_share`（全体のうちその場面で投資を考える人の割合。外部調査）、`response_base`、`chosen_share`（登録者の中の割合＝`external_share`÷`response_base`。試算に使う）、`registered_share`・`registered_people`（最後に登録した5人の割合。比較）、`venue_yes_share`・`venue_people`（「聞きたい」を選んだ7人の割合。比較）、`moments_per_registrant`・`moments_venue_registered`・`moments_venue_yes`・`moments_upper`、合計（`total_per_registrant` ほか） |
-| `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階、会場で登録した5人の割合による参考値 |
+| `economics_reconcile.csv` | 4,320万円から回答率30%の値までの照合の段階、本機能の試算を全行の平均予約率に直した値、会場で登録した5人の割合による参考値 |
 | `economics_response_grid.csv` | `response`×`booking_at_moment` の `moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
 | `economics_needed.csv` | 予約率ごとの、4,320万円に必要な回答率、全員回答時の上乗せ、登録者1人あたりの上乗せ（特典の上限） |
 | `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金スプレッドとの比較 |
@@ -96,6 +102,10 @@
 | `pilot_response_precision.csv` | 8支店で招待した人数での回答率の95%区間の半幅 |
 | `pilot_thresholds.csv` | 全店・2割対照・12か月の設計で、対照群の基準値ごとの `mde`、効果を見分けるのに必要な予約率（`booking_needed`、3か月後の保有は `hold_3m`）、予約率16%のときに必要な3か月後の保有率（`hold_needed_at_2x`） |
 | `roster_test_power.csv` | 入れ替わる層に一度ずつ案内したときに見分けられる予約率の差 |
+| `pilot_invitation.csv` | 招待の比較（`comparison`、`population`）ごとの人数（`people`、`per_arm`）、回答率の基準値、登録率の95%区間の半幅（`half_width_95`）、見分けられる差（`mde`）。満期のお知らせに同封する招待は、満期が近い招待者（運用の4か月に満期が来る方）の中でだけ比べる |
+| `cost_items.csv` | 導入と運用の費用（すべて仮定）：`item`、`timing`（初期／毎年）、`basis`（計算の内訳）、`yen`、`manyen` |
+| `cost_summary.csv` | `metric`・`value`・`unit`。初期費用、毎年の費用、回収期間、年あたりの費用、「その時」の案内件数、予約率1pt上昇あたりの上乗せ手数料、費用を回収できる予約率とその倍率、毎年の費用だけを賄う予約率、予約率12・16・20%での差し引き、全行の経営目標シナリオで初期費用を回収する期間 |
+| `cost_sensitivity.csv` | 開発費の倍率（0.5・1・2）×回収期間（3・5年）ごとの初期費用、毎年の費用、年あたりの費用、回収できる予約率 |
 
 ### results/model/（`R/05_model_details.R`）
 

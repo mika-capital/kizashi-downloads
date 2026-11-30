@@ -1,4 +1,4 @@
-# 04　経営試算と検証設計（最終報告書 3.5〜3.7 図表17〜21、付録C）
+# 04　経営試算・費用（仮定）と検証設計（最終報告書 3.5〜3.7・4.4 図表17〜21・28、付録C・D）
 # 著者：Mika Limonova
 # 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/assumptions.csv（仮定・
 #       外部資料の値と出所の一覧）、inputs/practice_counts.csv（会場アンケート。比較用）。
@@ -10,7 +10,9 @@
 #      会場の結果と比べる）。
 #   2. 発表時の年4,320万円は、どの条件なら成り立つか（試算の照合）。
 #   3. 回答率と予約率の組み合わせで、上乗せ手数料はいくらになるか（感度）。
-#   4. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。
+#   4. 導入と運用の費用（仮定）を、どの予約率なら回収できるか。
+#   5. 8支店の試行で、どの大きさの差なら見分けられるか（検出力）。招待の方法は、
+#      同じ条件のお客さまの中で比べる。
 
 read_assumptions <- function(path) {
   a <- read.csv(path, fileEncoding = "UTF-8", stringsAsFactors = FALSE)
@@ -103,12 +105,17 @@ economics_v2 <- function(A, supply) {
              "回答率30%で生まれる『選んだ時』の案内（年）",
              "同・案内枠18万件に占める割合",
              "同・上乗せ手数料（予約率12%、費用控除前）",
+             "同・全行の平均予約率に直した値（ほかの案内が変わらない場合）",
              "参考：会場で登録した5人の割合による登録者1人あたりの『選んだ時』（年）",
              "参考：会場で登録した5人の割合・回答率30%の案内（年）",
              "参考：会場で登録した5人の割合・回答率30%の上乗せ手数料（予約率12%）"),
     value = c(presented / 10000, slots / N, e, base_calls, 100 * base_calls / slots,
-              base_calls * v12 / 10000, e_venue, venue_calls, venue_calls * v12 / 10000),
-    unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年", "回/人・年", "件/年", "万円/年"))
+              base_calls * v12 / 10000,
+              100 * (A[["booking_current"]] +
+                       base_calls * (A[["booking_kizashi"]] - A[["booking_current"]]) / slots),
+              e_venue, venue_calls, venue_calls * v12 / 10000),
+    unit = c("万円/年", "回/人・年", "回/人・年", "件/年", "%", "万円/年", "%", "回/人・年", "件/年",
+             "万円/年"))
   needed <- data.frame(
     booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                           A[["booking_kizashi_25x"]]),
@@ -130,7 +137,70 @@ economics_v2 <- function(A, supply) {
        economics_needed = needed, economics_checks = checks)
 }
 
-# 03　月ごとの「その時」（図表18） ------------------------------------------------
+# 03　導入と運用の費用（仮定）と、回収できる予約率（図表28） ------------------------
+# 費用の値はすべて仮定（assumptions.csv の kind＝仮定）で、導入時の見積もりと行内の人件費で
+# 置き換える。販売への効果を確かめる対象は「本人が選んだ時」の案内（回答率の基準値）なので、
+# その上乗せ手数料が「毎年の費用＋初期費用÷回収期間」に届く予約率を求める。
+# 全行の経営目標シナリオ（年18万件の平均予約率が4pt上がる）での回収期間も並べる。
+# 特典の費用は、招待の比較の結果で決めるため含めない。
+adoption_cost <- function(A, supply) {
+  dev <- A[["dev_person_months"]] * A[["dev_cost_per_person_month"]]
+  trainees <- A[["branches"]] * A[["training_staff_per_branch"]]
+  items <- data.frame(
+    item = c("開発（診断画面・名簿連携・停止の照合・試験）",
+             "導入時の研修（全支店）", "保守・改修", "本部の運用（名簿・割付・集計・停止の照合）",
+             "毎年の補講（異動・新任を含む）"),
+    timing = c("初期", "初期", "毎年", "毎年", "毎年"),
+    basis = c(sprintf("%g人月×%g万円", A[["dev_person_months"]], A[["dev_cost_per_person_month"]] / 1e4),
+              sprintf("%g支店×%g人×%g時間×%s円", A[["branches"]], A[["training_staff_per_branch"]],
+                      A[["training_hours"]], format(A[["staff_cost_per_hour"]], big.mark = ",")),
+              sprintf("開発費の%g%%", 100 * A[["maintenance_rate"]]),
+              sprintf("%g人×%g万円", A[["ops_fte"]], A[["ops_cost_per_fte_year"]] / 1e4),
+              sprintf("%g支店×%g人×%g時間×%s円", A[["branches"]], A[["training_staff_per_branch"]],
+                      A[["refresher_hours"]], format(A[["staff_cost_per_hour"]], big.mark = ","))),
+    yen = c(dev, trainees * A[["training_hours"]] * A[["staff_cost_per_hour"]],
+            A[["maintenance_rate"]] * dev, A[["ops_fte"]] * A[["ops_cost_per_fte_year"]],
+            trainees * A[["refresher_hours"]] * A[["staff_cost_per_hour"]]),
+    stringsAsFactors = FALSE)
+  items$manyen <- items$yen / 1e4
+  slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
+  calls <- supply$eligible * A[["response_base"]] * supply$per_registrant
+  fee_per_booking_unit <- A[["purchase_per_booking"]] * A[["ticket_yen"]] * A[["fee_rate"]]
+  per_year <- function(initial, annual, years) annual + initial / years
+  breakeven <- function(cost_per_year) A[["booking_current"]] + cost_per_year / (calls * fee_per_booking_unit)
+  initial <- sum(items$yen[items$timing == "初期"])
+  annual <- sum(items$yen[items$timing == "毎年"])
+  cost_year <- per_year(initial, annual, A[["payback_years"]])
+  fee_at <- function(b) calls * (b - A[["booking_current"]]) * fee_per_booking_unit
+  target_fee <- slots * (A[["booking_kizashi"]] - A[["booking_current"]]) * fee_per_booking_unit
+  summary <- data.frame(
+    metric = c("初期費用", "毎年の費用", "回収期間", "年あたりの費用（初期費用を回収期間で割った分を含む）",
+               "本人が選んだ時の案内（回答率の基準値）", "その時の予約率1pt上昇あたりの上乗せ手数料",
+               "費用を回収できるその時の予約率", "同・現行の予約率の何倍か",
+               "毎年の費用だけを賄うその時の予約率",
+               "予約率12%の上乗せ手数料−年あたりの費用", "予約率16%の上乗せ手数料−年あたりの費用",
+               "予約率20%の上乗せ手数料−年あたりの費用",
+               "全行の経営目標シナリオで初期費用を回収する期間"),
+    value = c(initial / 1e4, annual / 1e4, A[["payback_years"]], cost_year / 1e4, calls,
+              calls * 0.01 * fee_per_booking_unit / 1e4, 100 * breakeven(cost_year),
+              breakeven(cost_year) / A[["booking_current"]], 100 * breakeven(annual),
+              (fee_at(A[["booking_kizashi"]]) - cost_year) / 1e4,
+              (fee_at(A[["booking_kizashi_2x"]]) - cost_year) / 1e4,
+              (fee_at(A[["booking_kizashi_25x"]]) - cost_year) / 1e4,
+              12 * initial / (target_fee - annual)),
+    unit = c("万円", "万円/年", "年", "万円/年", "件/年", "万円/年", "%", "倍", "%", "万円/年", "万円/年",
+             "万円/年", "か月"))
+  # 感度：開発費（半分・基準・2倍）と回収期間（3年・5年）
+  sens <- expand.grid(dev_multiplier = c(0.5, 1, 2), payback_years = c(3, 5))
+  sens$initial_manyen <- (sens$dev_multiplier * dev +
+                            items$yen[items$item == "導入時の研修（全支店）"]) / 1e4
+  sens$annual_manyen <- (annual + (sens$dev_multiplier - 1) * A[["maintenance_rate"]] * dev) / 1e4
+  sens$cost_per_year_manyen <- sens$annual_manyen + sens$initial_manyen / sens$payback_years
+  sens$breakeven_booking <- breakeven(sens$cost_per_year_manyen * 1e4)
+  list(cost_items = items, cost_summary = summary, cost_sensitivity = sens)
+}
+
+# 04　月ごとの「その時」（図表18） ------------------------------------------------
 # 1支店あたり。満期は毎月均等、賞与は6・7月に半分ずつと12月、NISAは11月に案内。
 monthly_load <- function(A, supply) {
   per_branch <- supply$eligible / A[["branches"]]
@@ -149,7 +219,7 @@ monthly_load <- function(A, supply) {
   do.call(rbind, rows)
 }
 
-# 04　試行で見分けられる差（図表21） ----------------------------------------------
+# 05　試行で見分けられる差（図表21） ----------------------------------------------
 mde_individual <- function(p0, n1, n2, A) {
   (qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])) * sqrt(p0 * (1 - p0) * (1 / n1 + 1 / n2))
 }
@@ -216,8 +286,24 @@ pilot_power <- function(A, supply) {
     booking_needed = A[["booking_current"]] + full12$mde / (per_booking_point * A[["hold_3m"]]),
     hold_needed_at_2x = full12$mde /
       (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])))
+  # 招待の比較（付録D）。満期のお知らせに同封する招待（B）は満期が近い方にしか届かないため、
+  # 満期が近い招待者の中で通常の招待（A）と比べる。特典つき（C）は、それ以外の招待者の中でAと比べる。
+  invited <- n_pilot / 2
+  near <- invited * supply$parts$applies_share[supply$parts$moment == "定期預金の満期"] *
+    A[["invite_compare_months"]] / 12
+  r0 <- A[["response_base"]]
+  z <- qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])
+  invitation <- data.frame(
+    comparison = c("A（通常）とB（満期のお知らせに同封）", "A（通常）とC（特典つき）"),
+    population = c("満期が近い招待者", "それ以外の招待者"),
+    people = c(near, invited - near),
+    per_arm = c(near, invited - near) / 2,
+    response = r0)
+  invitation$half_width_95 <- qnorm(0.975) * sqrt(r0 * (1 - r0) / invitation$per_arm)
+  invitation$mde <- z * sqrt(2 * r0 * (1 - r0) / invitation$per_arm)
   list(pilot_expected_effects = effects, pilot_mde = designs,
-       pilot_response_precision = response_precision, pilot_thresholds = thresholds)
+       pilot_response_precision = response_precision, pilot_thresholds = thresholds,
+       pilot_invitation = invitation)
 }
 
 # 名簿の検証：入れ替わる層（片方の名簿だけに入る人）に同じ方法で一度案内し、予約率を比べる。
@@ -241,6 +327,7 @@ run_planning <- function(csv_path, practice_csv, assumptions_csv, output_dir,
                                              total_venue_yes = supply$per_respondent_venue_yes,
                                              total_upper = supply$per_registrant_upper)),
               economics_v2(A, supply),
+              adoption_cost(A, supply),
               list(monthly_load = monthly_load(A, supply)),
               pilot_power(A, supply))
   if (!is.null(overlap_csv) && file.exists(overlap_csv)) {
