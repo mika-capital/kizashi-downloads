@@ -1,4 +1,4 @@
-# 04　経営試算・費用と検証設計（最終報告書 3.5〜3.7・4.4 図表17〜21・28、付録C・D）
+# 04　経営試算・費用と検証設計（最終報告書 3.5〜3.7・4.4 図表17〜22・29、付録C・D）
 # 著者：Mika Limonova
 # 入力：授業配布CSV（未保有者数と項目の構成比のみ使用）、inputs/assumptions.csv（前提・
 #       外部資料の値と出所・算出の式の一覧）、inputs/practice_counts.csv（会場アンケート。比較用）。
@@ -140,7 +140,7 @@ moment_supply <- function(bank, practice_csv, A) {
        backed_calls = sum(parts$backed_calls_per_year))
 }
 
-# 02　試算の照合と感度（図表19・20） ----------------------------------------------
+# 02　試算の照合と感度（図表19〜21） ----------------------------------------------
 economics_v2 <- function(A, supply) {
   slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
   value_per_call <- function(b1) (b1 - A[["booking_current"]]) * A[["purchase_per_booking"]] *
@@ -213,7 +213,7 @@ economics_v2 <- function(A, supply) {
        economics_needed = needed, economics_checks = checks)
 }
 
-# 03　導入と運用の費用と、回収できる予約率（図表28） ----------------------------------
+# 03　導入と運用の費用と、回収できる予約率（図表29） ----------------------------------
 # 費用の値は、外部資料から求めた単価（開発の人月単価、保守の割合、人件費、償却年数）と、本提案の
 # 見積もり（人月・研修時間・本部の人数）の積で、導入時の見積もりと行内の人件費で置き換える
 # （assumptions.csv の source 列）。費用はキザシ全体（名簿の作り直し、いつ診断、今日の5件、停止の照合）にかかるため、
@@ -252,6 +252,7 @@ adoption_cost <- function(A, supply) {
   annual <- sum(items$yen[items$timing == "毎年"])
   cost_year <- per_year(initial, annual, A[["payback_years"]])
   fee_at <- function(b) calls * (b - A[["booking_current"]]) * fee_per_booking_unit
+  kz_fee <- function(b) chosen * (b - A[["booking_current"]]) * fee_per_booking_unit   # キザシの試算
   target_fee <- chosen * (A[["booking_kizashi"]] - A[["booking_current"]]) * fee_per_booking_unit
   bank_uplift <- function(cost) 100 * cost / (chosen * fee_per_booking_unit)      # pt（本人が選んだ時の案内で）
   target_uplift <- 100 * (A[["booking_kizashi"]] - A[["booking_current"]])         # pt（見込む上昇）
@@ -269,7 +270,10 @@ adoption_cost <- function(A, supply) {
                "裏付けのある分（予約率16%）−年あたりの費用",
                "裏付けのある分（予約率20%）−年あたりの費用",
                "裏付けのある案内だけで費用を回収できる予約率", "同・現行の予約率の何倍か",
-               "裏付けのある案内だけで毎年の費用を賄う予約率"),
+               "裏付けのある案内だけで毎年の費用を賄う予約率",
+               "キザシの試算（予約率12%）−年あたりの費用",
+               "キザシの試算（予約率16%）−年あたりの費用",
+               "キザシの試算（予約率20%）−年あたりの費用"),
     value = c(initial / 1e4, annual / 1e4, A[["payback_years"]], cost_year / 1e4,
               chosen * 0.01 * fee_per_booking_unit / 1e4,
               bank_uplift(cost_year), 100 * A[["booking_current"]] + bank_uplift(cost_year),
@@ -282,9 +286,14 @@ adoption_cost <- function(A, supply) {
               (fee_at(A[["booking_kizashi_2x"]]) - cost_year) / 1e4,
               (fee_at(A[["booking_kizashi_25x"]]) - cost_year) / 1e4,
               100 * breakeven(cost_year), breakeven(cost_year) / A[["booking_current"]],
-              100 * breakeven(annual)),
+              100 * breakeven(annual),
+              (kz_fee(A[["booking_kizashi"]]) - cost_year) / 1e4,
+              (kz_fee(A[["booking_kizashi_2x"]]) - cost_year) / 1e4,
+              (kz_fee(A[["booking_kizashi_25x"]]) - cost_year) / 1e4),
     unit = c("万円", "万円/年", "年", "万円/年", "万円/年", "pt", "%", "pt", "pt", "倍", "か月",
-             "件/年", "万円/年", "割合", "万円/年", "万円/年", "万円/年", "%", "倍", "%"))
+             "件/年", "万円/年", "割合", "万円/年", "万円/年", "万円/年", "%", "倍", "%",
+             "万円/年", "万円/年", "万円/年"))
+  stopifnot(abs(kz_fee(A[["booking_kizashi"]]) - target_fee) < 1e-6)
   # 感度：開発費（半分・基準・2倍）と回収期間（3年・5年）
   sens <- expand.grid(dev_multiplier = c(0.5, 1, 2), payback_years = c(3, 5))
   sens$initial_manyen <- (sens$dev_multiplier * dev +
@@ -317,7 +326,7 @@ monthly_load <- function(A, supply) {
              capacity = A[["calls_per_branch_month"]])
 }
 
-# 05　試行で見分けられる差（図表21） ----------------------------------------------
+# 05　試行で見分けられる差（図表22） ----------------------------------------------
 mde_individual <- function(p0, n1, n2, A) {
   (qnorm(1 - A[["alpha"]] / 2) + qnorm(A[["power"]])) * sqrt(p0 * (1 - p0) * (1 / n1 + 1 / n2))
 }

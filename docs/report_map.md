@@ -7,7 +7,7 @@
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面・年約2.0万件＝案内枠の11%、4,104万円＝キザシの試算（答えた方の案内を本人が選んだ時に行い予約率8%→12%。答えない方5%は現行のまま）、485万円＝外部調査で裏付けられる分（内数）、費用 初期1,043万円・毎年327万円（単価は公開資料）、回収に必要な予約率の上昇0.52pt（見込む4ptの約7.7分の1）、0.37〜1.10pt、答えない割合の精度±1.7pt以内） | 下記の各ファイル、`planning/cost_summary.csv` | — |
+| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面で年約2.0万回の「その時」、4,104万円＝キザシの試算（答えた方の案内を本人が選んだ時に行い予約率8%→12%。答えない方5%は現行のまま）、投信の購入額の増加27.4億円（新たに投信を始める方2,736人）、初期費用の回収3.3か月、費用 初期1,043万円・毎年327万円（単価は公開資料）、回収に必要な予約率の上昇0.52pt（見込む4ptの約7.7分の1）、8支店のお客さま単位で見分けられる差1.39ptと試算どおりの効果3.1pt、全店12か月0.96pt（試算の6分の1でも見分けられる）、答えない割合の精度±1.7pt以内） | 下記の各ファイル、`planning/economics_kizashi.csv`、`planning/cost_summary.csv`、`planning/pilot_mde.csv`、`planning/pilot_base_case.csv` | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
@@ -22,16 +22,16 @@
 | 12 | 本文 | 入れ替わる層での予約率比較の検出力 | `planning/roster_test_power.csv` | `roster_test_power()` |
 | 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
 | 14 | 図表17 | 七つの場面ごとの当てはまる割合・時期が分かる割合・年の回数・外部調査の割合と、外部調査で裏付けられる案内（年20,189件、案内枠の11.2%）。注に、件数が減り始める答えない割合（68.5%）、答えない方が投資を考える方にも同じ割合でいる場合（年19,179件）、会場の登録（7人中5・4・3人） | `planning/moment_supply.csv`、`planning/economics_reconcile.csv`、`inputs/assumptions.csv` | `moment_supply()` |
-| 14 | 図表18 | 月別の、外部調査で裏付けられる案内（1支店。答えない割合が68.5%以下なら同じ） | `planning/monthly_load.csv` | `monthly_load()` |
+| 14 | 図表18 | 月別の、投資を考える「その時」の案内（1支店。答えない割合が68.5%以下なら同じ） | `planning/monthly_load.csv` | `monthly_load()` |
 | 15 | 本文・図表19 | 4,104万円の計算（キザシの試算：答えた方の案内（年17.1万件）を本人が選んだ時に行い、予約率が8%から12%に上がる場合）。全員が答えた場合の4,320万円（発表時の試算） | `planning/economics_kizashi.csv`、`planning/economics_reconcile.csv`、`operations/economics_base.csv` | `economics_v2()`、`economics()` |
-| 15 | 図表20 | 予約率12・16・20%ごとの増収：キザシの試算（4,104万・8,208万・12,312万円）と、そのうち外部調査で裏付けられる分（485万・969万・1,454万円） | `planning/economics_decline_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
-| 15 | 本文 | 裏付けのある分が費用（年536万円）に占める割合（約90%）、残りの約89%の案内は本人が選んだ時に行う分。答えない割合の参考値（5%）と、答えない方を現行の案内とした場合のキザシの試算（年4,104万円） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
-| 14–15 | 本文 | 答えない割合と裏付けのある案内の件数（答えない割合が68.5%以下なら同じ） | `planning/economics_needed.csv`（`decline_limit`）、`planning/economics_decline_grid.csv`、`planning/moment_supply.csv` | `moment_supply()`、`economics_v2()` |
-| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果（外部調査で裏付けられる案内だけで見た控えめな値）、見分けるのに必要な予約率と3か月後の保有率。本文にキザシの試算どおりの効果（6か月で約3.1pt） | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_decline_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
-| 19 | 図表23の注・図表25 | 対照比較で測る効果（キザシ全体）と、設計の前提にした裏付けのある分（年485万円）、年あたりの費用（536万円） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
-| 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
-| 20 | 図表28 | 導入と運用の費用：項目別の初期・毎年の金額（単価は公開資料、量は本提案の見積もり） | `planning/cost_items.csv` | `adoption_cost()` |
-| 20 | 本文 | 回収の条件（年あたりの費用、予約率1ptあたりの上乗せ手数料、回収に必要な上昇0.52ptと見込む上昇4ptの比、3年で割った場合の0.66pt、開発費を半分〜2倍にした場合、キザシの試算での回収期間、裏付けのある分が費用に占める割合、参考として裏付けのある案内だけで回収できる予約率） | `planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
+| 15 | 図表20 | 試算の前提と裏付け：本人が選んだ時の予約率（1.5倍。事例のみずほ1.6〜3.5倍・BIT約4.4倍より控えめ）、予約後の購入率・初回購入額・販売手数料率・いつ診断に答える割合・投資を考える人の割合と、その出所 | `inputs/assumptions.csv`、`planning/economics_kizashi.csv`、`planning/moment_supply.csv` | `read_assumptions()`、`economics_v2()` |
+| 15 | 図表21 | 予約率12・16・20%ごとの増収：キザシの試算（4,104万・8,208万・12,312万円）と、費用（年536万円）を引いた増収（3,568万・7,672万・11,776万円） | `planning/economics_kizashi.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
+| 14 | 注 | 答えない割合と、外部調査で意向を確かめた「その時」の件数（答えない割合が68.5%以下なら同じ）、答えない方が同じ割合でいる場合（19,179件） | `planning/economics_needed.csv`（`decline_limit`）、`planning/economics_decline_grid.csv`、`planning/moment_supply.csv` | `moment_supply()`、`economics_v2()` |
+| 16 | 図表22 | 検証設計ごとの見分けられる差（点・線）、キザシの試算どおりの効果（◆：6か月3.1pt、12か月6.2pt）、外部調査で意向を確かめた場面の分だけで見た効果（帯）。本文に、お客さま単位なら8支店で1.39pt、全店12か月で0.96pt（試算の6分の1でも見分けられる） | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_decline_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
+| 19 | 図表24の注・図表26 | 対照比較で測る効果（キザシ全体。試算の6分の1でも見分けられる）、年あたりの費用（536万円） | `planning/pilot_base_case.csv`、`planning/pilot_mde.csv`、`planning/cost_summary.csv` | `pilot_power()`、`adoption_cost()` |
+| 20 | 図表28 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
+| 20 | 図表29 | 導入と運用の費用：項目別の初期・毎年の金額（単価は公開資料、量は本提案の見積もり） | `planning/cost_items.csv` | `adoption_cost()` |
+| 20 | 本文 | 回収の条件（年あたりの費用、本人が選んだ時の予約率1ptあたりの上乗せ手数料1,026万円、回収に必要な上昇0.52ptと見込む上昇4ptの比、3年で割った場合の0.66pt、開発費を半分〜2倍にした場合、キザシの試算での回収期間3.3か月、最も控えめに外部調査で意向を確かめた7場面だけで見た場合に費用の約9割） | `planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
 | 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
 | 23 | 付図A-1 | 預金残高の分布（10・25・50・75・90%点、平均） | `model/balance_quantiles.csv` | `holder_profile()` |
 | 24 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
@@ -42,7 +42,7 @@
 | 27–28 | 付表C-1〜C-3 | 前提の一覧と、すべての値の出所・求め方 | `inputs/assumptions.csv`（入力。`source` 列）、算出の照合は `tests/verify_outputs.R` | `read_assumptions()` |
 | 29 | 付表D-2 | 聞く場面と経路：満期の手続きで聞く方（4か月で約169人）とアプリ・メールで聞く方（約3,011人）、答えない割合の精度（どの値でも±7.5pt・±1.8pt以内） | `planning/pilot_invitation.csv` | `pilot_power()` |
 
-図表2・8・9・22〜24・26・29、付表A-1・D-1・E-1 は、分析の出力ではなく設計・計画・記録の表である（図表23の注と図表25は費用の試算を引用する）。
+図表2・8・9・23〜25・27・30、付表A-1・D-1・E-1 は、分析の出力ではなく設計・計画・記録の表である（図表24の注と図表26は費用と検出力の試算を引用する）。
 
 ## 列の定義
 
