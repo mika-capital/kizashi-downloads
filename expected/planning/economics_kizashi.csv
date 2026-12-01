@@ -1,0 +1,4 @@
+"booking_at_moment","contacts_all","answer_share","contacts_chosen","bookings_current","bookings_increase","buyers_current","buyers_increase","purchases_current_yen","purchases_increase_yen","fee_current_manyen","fee_increase_manyen","fee_if_all_answer_manyen"
+0.12,180000,0.95,171000,14400,6840,5760,2736,5.76e+09,2.736e+09,8640,4104,4320
+0.16,180000,0.95,171000,14400,13680,5760,5472,5.76e+09,5.472e+09,8640,8208,8640
+0.2,180000,0.95,171000,14400,20520,5760,8208,5.76e+09,8.208e+09,8640,12312,12960

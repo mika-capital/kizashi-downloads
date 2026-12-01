@@ -6,7 +6,8 @@
 # assumptions.csv の kind 列で、出所と算出の式は source 列で管理し、本文の表示もこの列に合わせる。
 #
 # この章で答える問い
-#   1. キザシは全店の案内（年18万件）を本人が選んだ時に行う（キザシの試算：年4,320万円）。
+#   1. キザシは全店の案内（年18万件）のうち、いつ診断に答えた方の案内を本人が選んだ時に行う。答えない方の
+#      案内は現行のまま（キザシの試算：答えない割合が参考値5%なら年4,104万円。全員が答えれば発表時の4,320万円）。
 #      そのうち、外部調査で投資の意向を確かめられる場面（七つ）の案内は何件か（会場の結果とも比べる）。
 #   2. キザシの試算と、外部調査で裏付けられる分の照合。
 #   3. 答えない割合と予約率の組み合わせで、裏付けのある分の上乗せ手数料はいくらになるか（感度）。
@@ -146,7 +147,9 @@ economics_v2 <- function(A, supply) {
     A[["ticket_yen"]] * A[["fee_rate"]]
   N <- supply$eligible
   e <- supply$per_registrant
-  presented <- slots * value_per_call(A[["booking_kizashi"]])
+  presented <- slots * value_per_call(A[["booking_kizashi"]])   # 発表時の試算（全員が答える場合）
+  # キザシの試算：いつ診断に答えた方の案内を本人が選んだ時に行い、答えない方の案内は現行のままとする。
+  kizashi <- presented * A[["answer_share"]]
   # 答えない割合は0〜95%を5%刻みに、参考値（decline_ref）と件数が減り始める境（decline_limit）を加える。
   dec <- sort(unique(round(c(seq(0, 0.95, by = 0.05), A[["decline_ref"]], supply$decline_limit), 6)))
   grid <- expand.grid(decline = dec,
@@ -161,22 +164,36 @@ economics_v2 <- function(A, supply) {
   stopifnot(abs(base_calls - supply$backed_calls) < 1e-6 * supply$backed_calls)
   v12 <- value_per_call(A[["booking_kizashi"]])
   reconcile <- data.frame(
-    step = c("キザシの試算：全店の案内18万件を本人が選んだ時に行い、予約率8%→12%（費用控除前）",
+    step = c("キザシの試算：全店の案内18万件のうち、答えた方の案内を本人が選んだ時に行い、予約率8%→12%（答えない方は現行のまま、費用控除前）",
+             "参考：全員が答えた場合（発表時の試算）",
              "未保有者1人あたりの年間案内（案内枠18万件÷未保有者）",
              "外部調査で裏付けられる『その時』の案内（年、七つの場面）",
              "同・案内枠18万件に占める割合",
              "同・上乗せ手数料（予約率12%、費用控除前。キザシの試算の内数）",
              "件数が減り始める答えない割合（1−外部調査の割合の最大値）",
              "控えめな確認：答えない方が投資を考える方にも同じ割合でいる場合の案内（年）",
-             "参考：答えない方の案内を現行のままとした場合のキザシの試算（答えない割合は参考値）",
              "参考：満期・賞与・NISAの登録者1人あたりの『その時』（年、外部調査から）",
              "参考：同・会場で登録した5人の割合から（年）"),
-    value = c(presented / 10000, slots / N, base_calls, 100 * base_calls / slots,
+    value = c(kizashi / 10000, presented / 10000, slots / N, base_calls, 100 * base_calls / slots,
               base_calls * v12 / 10000, 100 * supply$decline_limit,
-              supply$backed_calls_if_decline_even, presented * A[["answer_share"]] / 10000,
+              supply$backed_calls_if_decline_even,
               supply$per_registrant_core, supply$per_registrant_venue),
-    unit = c("万円/年", "回/人・年", "件/年", "%", "万円/年", "%", "件/年", "万円/年",
+    unit = c("万円/年", "万円/年", "回/人・年", "件/年", "%", "万円/年", "%", "件/年",
              "回/人・年", "回/人・年"))
+  # キザシの試算の内訳（図表19）：予約率ごとに、本人が選んだ時に行う案内から販売手数料まで
+  b3 <- c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])
+  kz <- data.frame(booking_at_moment = b3, contacts_all = slots, answer_share = A[["answer_share"]],
+                   contacts_chosen = slots * A[["answer_share"]])
+  kz$bookings_current <- slots * A[["booking_current"]]
+  kz$bookings_increase <- kz$contacts_chosen * (b3 - A[["booking_current"]])
+  kz$buyers_current <- kz$bookings_current * A[["purchase_per_booking"]]
+  kz$buyers_increase <- kz$bookings_increase * A[["purchase_per_booking"]]
+  kz$purchases_current_yen <- kz$buyers_current * A[["ticket_yen"]]
+  kz$purchases_increase_yen <- kz$buyers_increase * A[["ticket_yen"]]
+  kz$fee_current_manyen <- kz$purchases_current_yen * A[["fee_rate"]] / 1e4
+  kz$fee_increase_manyen <- kz$purchases_increase_yen * A[["fee_rate"]] / 1e4
+  kz$fee_if_all_answer_manyen <- slots * value_per_call(b3) / 1e4
+  stopifnot(abs(kz$fee_increase_manyen[1] - kizashi / 1e4) < 1e-6)
   # 答えない割合が decline_limit 以下なら「その時」の案内は変わらない。全員が答えた場合の上乗せと並べる。
   needed <- data.frame(
     booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
@@ -192,7 +209,7 @@ economics_v2 <- function(A, supply) {
               value_per_call(A[["booking_kizashi"]]), 1e6 * A[["deposit_spread"]],
               1e6 * A[["fee_rate"]], A[["fee_rate"]] / A[["deposit_spread"]]),
     unit = c("件/年", "件/人・年", "割合", "円/件", "円/年", "円", "年"))
-  list(economics_reconcile = reconcile, economics_decline_grid = grid,
+  list(economics_reconcile = reconcile, economics_kizashi = kz, economics_decline_grid = grid,
        economics_needed = needed, economics_checks = checks)
 }
 
@@ -226,6 +243,7 @@ adoption_cost <- function(A, supply) {
     stringsAsFactors = FALSE)
   items$manyen <- items$yen / 1e4
   slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
+  chosen <- slots * A[["answer_share"]]   # 本人が選んだ時に行う案内（答えない方の案内は現行のまま）
   calls <- supply$eligible * A[["answer_share"]] * supply$per_registrant   # ＝ supply$backed_calls
   fee_per_booking_unit <- A[["purchase_per_booking"]] * A[["ticket_yen"]] * A[["fee_rate"]]
   per_year <- function(initial, annual, years) annual + initial / years
@@ -234,13 +252,13 @@ adoption_cost <- function(A, supply) {
   annual <- sum(items$yen[items$timing == "毎年"])
   cost_year <- per_year(initial, annual, A[["payback_years"]])
   fee_at <- function(b) calls * (b - A[["booking_current"]]) * fee_per_booking_unit
-  target_fee <- slots * (A[["booking_kizashi"]] - A[["booking_current"]]) * fee_per_booking_unit
-  bank_uplift <- function(cost) 100 * cost / (slots * fee_per_booking_unit)       # pt
+  target_fee <- chosen * (A[["booking_kizashi"]] - A[["booking_current"]]) * fee_per_booking_unit
+  bank_uplift <- function(cost) 100 * cost / (chosen * fee_per_booking_unit)      # pt（本人が選んだ時の案内で）
   target_uplift <- 100 * (A[["booking_kizashi"]] - A[["booking_current"]])         # pt（見込む上昇）
   summary <- data.frame(
     metric = c("初期費用", "毎年の費用", "回収期間", "年あたりの費用（初期費用を回収期間で割った分を含む）",
-               "予約率1pt上昇あたりの上乗せ手数料（全店18万件）",
-               "費用を回収できる予約率の上昇幅（全店18万件）", "同・予約率",
+               "予約率1pt上昇あたりの上乗せ手数料（本人が選んだ時の案内）",
+               "費用を回収できる予約率の上昇幅（本人が選んだ時の案内）", "同・予約率",
                "毎年の費用だけを賄う予約率の上昇幅",
                "見込む上昇（キザシの試算）", "見込む上昇÷回収に必要な上昇",
                "キザシの試算で初期費用を回収する期間",
@@ -253,7 +271,7 @@ adoption_cost <- function(A, supply) {
                "裏付けのある案内だけで費用を回収できる予約率", "同・現行の予約率の何倍か",
                "裏付けのある案内だけで毎年の費用を賄う予約率"),
     value = c(initial / 1e4, annual / 1e4, A[["payback_years"]], cost_year / 1e4,
-              slots * 0.01 * fee_per_booking_unit / 1e4,
+              chosen * 0.01 * fee_per_booking_unit / 1e4,
               bank_uplift(cost_year), 100 * A[["booking_current"]] + bank_uplift(cost_year),
               bank_uplift(annual),
               target_uplift, target_uplift / bank_uplift(cost_year),
@@ -334,7 +352,8 @@ pilot_power <- function(A, supply) {
   base_case <- data.frame(
     booking_at_moment = b,
     calls_per_nonholder_year = slots / N,
-    itt_effect_6m = slots / N * months / 12 * (b - A[["booking_current"]]) *
+    answer_share = A[["answer_share"]],
+    itt_effect_6m = A[["answer_share"]] * slots / N * months / 12 * (b - A[["booking_current"]]) *
       A[["purchase_per_booking"]] * A[["hold_3m"]])
   base_case$itt_effect_12m <- 2 * base_case$itt_effect_6m
   # 支店単位の主効果は4支店対4支店。自由度は 8 − 3（切片と二つの主効果）とする。
