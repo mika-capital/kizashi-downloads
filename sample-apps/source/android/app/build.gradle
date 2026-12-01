@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'chat.mklmnv.kizashi'
+ compileSdk 35
+ defaultConfig { applicationId 'chat.mklmnv.kizashi'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+ flavorDimensions += 'role'
+ productFlavors {
+  customer { dimension 'role'; applicationIdSuffix '.customer'; resValue 'string','app_name','キザシ'; buildConfigField 'String','START_URL','"https://kizashi-mika.mklmnv.chatgpt.site/customer.html"' }
+  staff { dimension 'role'; applicationIdSuffix '.staff'; resValue 'string','app_name','キザシ 支店'; buildConfigField 'String','START_URL','"https://kizashi-mika.mklmnv.chatgpt.site/app?demo=1&view=today"' }
+ }
+ buildFeatures { buildConfig true }
+}

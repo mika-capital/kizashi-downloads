@@ -47,7 +47,7 @@ def read_course_data(path):
     if not np.array_equal(data["ID"].str[2:].astype(int), row + 1):
         raise ValueError("IDの順番、欠番、重複を確認してください。")
     if not data["X17_ioutcome"].isin(["0_無", "1_有"]).all():
-        raise ValueError("投信保有の符号が授業の定義と異なります。")
+        raise ValueError("投信保有の符号が想定スキーマと異なります。")
     data["age3"] = data["X1_age"].map(AGE_GROUP)
     return data
 
@@ -63,7 +63,7 @@ def feature_matrix(data, version):
         columns.extend(data[field].eq(level).to_numpy() for level in levels[1:])
     if version == "original8":
         if not data["X9_contact"].isin(["1_Tel", "2_e-mail", "X_不明"]).all():
-            raise ValueError("連絡手段の水準が授業の定義と異なります。")
+            raise ValueError("連絡手段の水準が想定スキーマと異なります。")
         columns.append(data["X9_contact"].eq("2_e-mail").to_numpy())
     balance = data["X6_balance"].to_numpy(dtype=float)
     if not np.isfinite(balance).all() or np.any(balance < 0):

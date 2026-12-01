@@ -1,48 +1,42 @@
 # 報告書の図表と出力ファイルの対応
 
-報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月30日、32頁）。報告書の付録Fのリンクは、数値を計算した版（commit）を指す。
+報告書：『投信の相談を、お客さまが選んだ時に。——投信営業ナビ《キザシ》最終報告書』（2026年11月30日、全34頁）。報告書の付録Fのリンクは、数値を計算した版（commit）を指し、試用版サンプルプログラム（`sample-apps/`）を同梱している。
 頁は報告書PDFの頁番号。出力はすべて `results/` 以下（照合用の参照値は `expected/` 以下、同じ構成）。
 
 ## 図表ごとの対応
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面で年約2.0万回の「その時」、4,104万円＝キザシの試算（答えた方の案内を本人が選んだ時に行い予約率8%→12%。答えない方5%は現行のまま）、投信の購入額の増加27.4億円（新たに投信を始める方2,736人）、初期費用の回収3.3か月、費用 初期1,043万円・毎年327万円（単価は公開資料）、回収に必要な予約率の上昇0.52pt（見込む4ptの約7.7分の1）、8支店のお客さま単位で見分けられる差1.39ptと試算どおりの効果3.1pt、全店12か月0.96pt（試算の6分の1でも見分けられる）、答えない割合の精度±1.7pt以内） | 下記の各ファイル、`planning/economics_kizashi.csv`、`planning/cost_summary.csv`、`planning/pilot_mde.csv`、`planning/pilot_base_case.csv` | — |
-| 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
-| 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
-| 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
-| 6 | 点検表・方針 | 記録数・不明件数・不一致件数。記録順を時期の代わりに使う根拠（連絡手段「不明」の97%が最初の6区間） | `bank/audit.csv` | `run_analysis()` |
-| 7 | 図表5・6 | 全体の比と同じ時期で比べた比（マンテル・ヘンツェル法） | `bank/mh_risk_ratio.csv`、`robustness/contact_mh.csv`、`bank/audit.csv` | `mh_ratio()` |
-| 8 | 図表7 | 発表の二つの問いと頑健性の確認R1〜R5（結果は各分析の出力を引用） | `robustness/roster_overlap3.csv`、`robustness/roster_stability.csv`、`bank/forward_totals.csv`、`robustness/forward_bootstrap.csv`、`planning/moment_supply.csv`、`planning/pilot_*.csv` | — |
-| 10 | 図表10 | 三つの名簿の年齢層別選定率 | `robustness/roster_age_rates3.csv` | `roster_options()` |
-| 10 | 図表11 | 三つの名簿の構成 | `robustness/roster_profile3.csv`、`robustness/roster_overlap3.csv` | `roster_options()` |
-| 11 | 図表12 | 後続記録で見つけた保有者の差と95%区間 | `bank/forward_totals.csv`、`robustness/forward_bootstrap.csv` | `validate_forward()`、`forward_bootstrap()` |
-| 11 | 図表13 | 名簿の安定性（推定し直しのばらつき）と時期補正による入れ替わり | `robustness/roster_stability.csv` | `roster_stability()` |
-| 12 | 図表14 | 三つの名簿の評価 | `bank/forward_totals.csv`、`robustness/*`、`bank/period_sensitivity.csv` | — |
-| 12 | 本文 | 入れ替わる層での予約率比較の検出力 | `planning/roster_test_power.csv` | `roster_test_power()` |
-| 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
-| 14 | 図表17 | 七つの場面ごとの当てはまる割合・時期が分かる割合・年の回数・外部調査の割合と、外部調査で裏付けられる案内（年20,189件、案内枠の11.2%）。注に、件数が減り始める答えない割合（68.5%）、答えない方が投資を考える方にも同じ割合でいる場合（年19,179件）、会場の登録（7人中5・4・3人） | `planning/moment_supply.csv`、`planning/economics_reconcile.csv`、`inputs/assumptions.csv` | `moment_supply()` |
-| 14 | 図表18 | 月別の、投資を考える「その時」の案内（1支店。答えない割合が68.5%以下なら同じ） | `planning/monthly_load.csv` | `monthly_load()` |
-| 15 | 本文・図表19 | 4,104万円の計算（キザシの試算：答えた方の案内（年17.1万件）を本人が選んだ時に行い、予約率が8%から12%に上がる場合）。全員が答えた場合の4,320万円（発表時の試算） | `planning/economics_kizashi.csv`、`planning/economics_reconcile.csv`、`operations/economics_base.csv` | `economics_v2()`、`economics()` |
-| 15 | 図表20 | 試算の前提と裏付け：本人が選んだ時の予約率（1.5倍。事例のみずほ1.6〜3.5倍・BIT約4.4倍より控えめ）、予約後の購入率・初回購入額・販売手数料率・いつ診断に答える割合・投資を考える人の割合と、その出所 | `inputs/assumptions.csv`、`planning/economics_kizashi.csv`、`planning/moment_supply.csv` | `read_assumptions()`、`economics_v2()` |
-| 15 | 図表21 | 予約率12・16・20%ごとの増収：キザシの試算（4,104万・8,208万・12,312万円）と、費用（年536万円）を引いた増収（3,568万・7,672万・11,776万円） | `planning/economics_kizashi.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
-| 14 | 注 | 答えない割合と、外部調査で意向を確かめた「その時」の件数（答えない割合が68.5%以下なら同じ）、答えない方が同じ割合でいる場合（19,179件） | `planning/economics_needed.csv`（`decline_limit`）、`planning/economics_decline_grid.csv`、`planning/moment_supply.csv` | `moment_supply()`、`economics_v2()` |
-| 16 | 図表22 | 検証設計ごとの見分けられる差（点・線）、キザシの試算どおりの効果（◆：6か月3.1pt、12か月6.2pt）、外部調査で意向を確かめた場面の分だけで見た効果（帯）。本文に、お客さま単位なら8支店で1.39pt、全店12か月で0.96pt（試算の6分の1でも見分けられる） | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_decline_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
-| 19 | 図表24の注・図表26 | 対照比較で測る効果（キザシ全体。試算の6分の1でも見分けられる）、年あたりの費用（536万円） | `planning/pilot_base_case.csv`、`planning/pilot_mde.csv`、`planning/cost_summary.csv` | `pilot_power()`、`adoption_cost()` |
-| 20 | 図表28 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
-| 20 | 図表29 | 導入と運用の費用：項目別の初期・毎年の金額（単価は公開資料、量は本提案の見積もり） | `planning/cost_items.csv` | `adoption_cost()` |
-| 20 | 本文 | 回収の条件（年あたりの費用、本人が選んだ時の予約率1ptあたりの上乗せ手数料1,026万円、回収に必要な上昇0.52ptと見込む上昇4ptの比、3年で割った場合の0.66pt、開発費を半分〜2倍にした場合、キザシの試算での回収期間3.3か月、最も控えめに外部調査で意向を確かめた7場面だけで見た場合に費用の約9割） | `planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
-| 23 | 付表A-2 | 保有者と未保有者の各項目の構成比と保有率 | `model/holder_profile.csv` | `holder_profile()` |
-| 23 | 付図A-1 | 預金残高の分布（10・25・50・75・90%点、平均） | `model/balance_quantiles.csv` | `holder_profile()` |
-| 24 | 付表B-1 | 片方の名簿だけが選んだ記録の比較 | `robustness/forward_compare.csv` | `forward_compare()` |
-| 24 | 付表B-2 | 推定時の区間数を変えたときの入れ替わり | `bank/period_sensitivity.csv` | `run_analysis()` |
-| 25 | 付表B-3・B-4 | 推奨モデルの係数・標準誤差・z値・p値・オッズ比・95%区間、三つのモデルのオッズ比 | `model/model_coefficients.csv` | `model_estimates()` |
-| 26 | 付図B-1 | 記録区間の固定効果（区間1＝1のオッズ比） | `model/model_period_effects.csv` | `model_estimates()` |
-| 26 | 付表B-5 | 当てはまり（対数尤度・AIC・McFadden R²）と後続記録のAUC・AR | `model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
-| 27–28 | 付表C-1〜C-3 | 前提の一覧と、すべての値の出所・求め方 | `inputs/assumptions.csv`（入力。`source` 列）、算出の照合は `tests/verify_outputs.R` | `read_assumptions()` |
-| 29 | 付表D-2 | 聞く場面と経路：満期の手続きで聞く方（4か月で約169人）とアプリ・メールで聞く方（約3,011人）、答えない割合の精度（どの値でも±7.5pt・±1.8pt以内） | `planning/pilot_invitation.csv` | `pilot_power()` |
+| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面で年約2.0万回の「その時」、4,104万円＝キザシの試算、投信購入額の増加27.4億円［2,736人］、初期費用の回収3.3か月、費用 初期1,043万円・毎年327万円、回収に必要な予約率の上昇0.52pt、8支店顧客単位1.39ptと試算効果3.1pt、全店12か月0.96pt） | `planning/economics_kizashi.csv`、`planning/cost_summary.csv`、`planning/pilot_mde.csv`、`planning/pilot_base_case.csv` | — |
+| 5 | 図表1–2 | 今期の接触回数別の未保有者数・保有率（同じ時期で比べた比）、新規保有者を増やす四つのレバー | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
+| 6 | 図表3–4 | 顧客属性別の投信保有率、保有者と未保有者の預金残高分布 | `model/holder_profile.csv`、`model/balance_quantiles.csv` | `holder_profile()` |
+| 7 | 図表5–6 | 20区間の保有率（最初と最後で約16倍）、区間別の60歳以上の割合、点検表 | `bank/period20.csv`、`robustness/period_age.csv`、`bank/audit.csv` | `run_analysis()`、`period_age_profile()` |
+| 8 | 図表7–8 | 全体の比と同じ時期で比べた比（マンテル・ヘンツェル法）、時期による交絡構造 | `bank/mh_risk_ratio.csv`、`robustness/contact_mh.csv` | `mh_ratio()` |
+| 9 | 図表9 | 二つの主要仮説（H1・H2）と五つの頑健性確認（R1〜R5） | `robustness/*`、`bank/*`、`planning/*` | — |
+| 10 | 図表10–11 | 解決の全体像（三本柱）、お客さま一人の流れ（診断〜3か月後保有確認） | — | — |
+| 11 | 図表12・本文 | 推定したロジットモデルのオッズ比、推奨4項目モデルの主要パラメータと顧客C-1042算出例 | `model/model_coefficients.csv`、`model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
+| 12 | 図表13–14 | 三つの名簿の年齢層別選定率、三つの名簿の構成比較 | `robustness/roster_age_rates3.csv`、`robustness/roster_profile3.csv`、`robustness/roster_overlap3.csv` | `roster_options()` |
+| 13 | 図表15–16 | 後続記録18,000件での前向き検証（差と95%区間）、時期補正による入れ替わりと推定ばらつき | `bank/forward_totals.csv`、`robustness/forward_bootstrap.csv`、`robustness/roster_stability.csv` | `validate_forward()`、`forward_bootstrap()`、`roster_stability()` |
+| 14 | 図表17・本文 | 三つの名簿の評価比較、入れ替わる層での予約率比較の検出力 | `bank/forward_totals.csv`、`robustness/*`、`bank/period_sensitivity.csv`、`planning/roster_test_power.csv` | `roster_test_power()` |
+| 15 | 図表18–19 | 事前行動調査の場面別選好、最後に登録した場面の組み合わせ | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
+| 16 | 図表20–21 | 七つの場面の市場規模（年20,189件）、季節分布（月別件数） | `planning/moment_supply.csv`、`planning/monthly_load.csv`、`inputs/assumptions.csv` | `moment_supply()`、`monthly_load()` |
+| 17 | 図表22–24 | 年4,104万円の試算内訳、試算の前提と裏付け、予約率シナリオ別の増収額と損益分岐点 | `planning/economics_kizashi.csv`、`planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
+| 18 | 図表25 | 検証設計ごとの見分けられる差（MDE）と期待効果の比較 | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
+| 20 | 図表26 | 《キザシ》プロトタイプ画面構成（いつ診断・今日の5件・予約）および試用版デモ案内・リンク | `sample-apps/` | — |
+| 21 | 図表27–30 | 21か月実行ロードマップ、判断1（6か月目）・判断2（21か月目）の条件、推進体制 | `planning/pilot_mde.csv`、`planning/cost_summary.csv` | — |
+| 22 | 図表31–32 | 五つの経営トレードオフと根拠、導入・運用費用（初期1,043万円・毎年327万円）と損益分岐 | `planning/economics_checks.csv`、`planning/cost_items.csv`、`planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
+| 23 | 図表33 | 主なリスクと対応、試行で実測に置き換える前提 | — | — |
+| 24 | 付表A-1 | 14項目の定義と分析での扱い、記録順を時期の代わりに使う根拠 | `bank/audit.csv` | `run_analysis()` |
+| 25 | 付表A-2–A-3 | 全13説明変数のカテゴリ構成比・保有率、預金残高分位点・平均値一覧 | `model/holder_profile.csv`、`model/balance_quantiles.csv` | `holder_profile()` |
+| 26 | 付表B-1–B-2 | 片方の名簿だけが選んだ記録の比較、推定時の区間数を変えた感度分析 | `robustness/forward_compare.csv`、`bank/period_sensitivity.csv` | `forward_compare()`、`run_analysis()` |
+| 27 | 付表B-3–B-4 | 推奨モデル全係数、三つのモデルのオッズ比・95%区間比較とC-1042照合 | `model/model_coefficients.csv` | `model_estimates()` |
+| 28 | 付図B-1・付表B-5 | 記録区間の固定効果、モデルの当てはまり（AIC・McFadden R²）と後続記録AUC・AR | `model/model_period_effects.csv`、`model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
+| 29–30 | 付表C-1–C-3 | 計算式、売上・検出力・費用の全前提と出所・算出の照合 | `inputs/assumptions.csv`、`planning/cost_sensitivity.csv` | `read_assumptions()`、`adoption_cost()` |
+| 31 | 付表D-1–D-2 | 支店月次記録項目、聞く場面と経路（169人／3,011人）および答えない割合の精度 | `planning/pilot_invitation.csv`、`docs/branch_review_template.csv` | `pilot_power()` |
+| 32 | 付表E-1 | 検討過程における主な論点・質疑への対応 | — | — |
+| 33–34 | 付録F | 出典（［A］［1］〜［32］［B］）、クライアント試用版プログラム一覧・試用リンク、分析コード・生成AI | `sample-apps/` | — |
 
-図表2・8・9・23〜25・27・30、付表A-1・D-1・E-1 は、分析の出力ではなく設計・計画・記録の表である（図表24の注と図表26は費用と検出力の試算を引用する）。
+図表2・8・9・10・11・26〜30・33、付表A-1・D-1・E-1 は設計・計画・記録の図表であり、図表27〜29の注や費用・検出力部分は該当CSVの数値を引用している。
 
 ## 列の定義
 
