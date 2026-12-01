@@ -6,6 +6,9 @@
 "missing_cells",0
 "duplicate_ids",0
 "unknown_channel",12959
+"unknown_channel_first6blocks_share",0.971988579365692
+"unknown_channel_rate_first6blocks",0.933037037037037
+"unknown_channel_rate_after6blocks",0.0115238095238095
 "unknown_income",1847
 "history_disagreement",5
 "nonholders_contacted_3plus",13774

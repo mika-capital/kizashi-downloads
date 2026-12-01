@@ -170,6 +170,10 @@ run_analysis <- function(csv_path, output_dir) {
   facts <- c(records = n, fields = ncol(d), holders = sum(y), nonholders = sum(nonholder),
              missing_cells = sum(is.na(d)), duplicate_ids = sum(duplicated(d$ID)),
              unknown_channel = sum(d$X9_contact == "X_不明"),
+             # 記録順の構造：連絡手段「不明」が最初の6区間（2,250件×6）に集まるか
+             unknown_channel_first6blocks_share = mean(block[d$X9_contact == "X_不明"] <= 6L),
+             unknown_channel_rate_first6blocks = mean(d$X9_contact[block <= 6L] == "X_不明"),
+             unknown_channel_rate_after6blocks = mean(d$X9_contact[block > 6L] == "X_不明"),
              unknown_income = sum(d$X4_salary == "X_不明"),
              history_disagreement = sum(deposit != previous_contact),
              nonholders_contacted_3plus = sum(nonholder & d$X13_campaign == "3回以上"),

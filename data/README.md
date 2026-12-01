@@ -33,7 +33,7 @@ Get-FileHash data\Bank_marketing_training_001.csv -Algorithm SHA256
 | ID | 顧客ID | 行順から記録区間（2,250件ずつ20区間）を作る |
 | X1_age | 年齢 | 20代以下／30〜59歳／60歳以上（6項目・8項目版） |
 | X2_job | 職種 | 試算で給与所得の割合を求めるときだけ使う |
-| X3_marital | 配偶者有無 | 6項目・8項目版。「離婚」は元データで死別を含む |
+| X3_marital | 配偶者有無 | 6項目・8項目版 |
 | X4_salary | 所得 | 全版。「不明」は一つの区分 |
 | X5_default | デフォルト履歴 | 使わない |
 | X6_balance | 預金残高（円） | 全版。log(1＋残高) |

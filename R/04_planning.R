@@ -9,26 +9,38 @@
 #   1. キザシは全店の案内（年18万件）を本人が選んだ時に行う（キザシの試算：年4,320万円）。
 #      そのうち、外部調査で投資の意向を確かめられる場面（七つ）の案内は何件か（会場の結果とも比べる）。
 #   2. キザシの試算と、外部調査で裏付けられる分の照合。
-#   3. 回答率と予約率の組み合わせで、裏付けのある分の上乗せ手数料はいくらになるか（感度）。
+#   3. 答えない割合と予約率の組み合わせで、裏付けのある分の上乗せ手数料はいくらになるか（感度）。
 #   4. 導入と運用の費用は、予約率が何pt上がれば回収できるか（見込む上昇4ptとの比較）。
 #   5. 8支店の試行で、どの大きさの差なら見分けられるか（検出力。効果は裏付けのある分だけの
-#      控えめな見方と、キザシの試算どおりの場合の二通り）。いつ診断は手続きの中で聞き
-#      （答えない選択もできる）、聞く経路ごとの人数と回答率の精度も出す。
+#      控えめな見方と、キザシの試算どおりの場合の二通り）。いつ診断は契約・満期の手続きの中で
+#      必ず聞き（答えない選択もできる）、聞く経路ごとの人数と、答えない割合を測る精度も出す。
+#
+# いつ診断は手続きの中で必ず聞くため、回答率（アンケートに答えるかどうか）は置かない。置くのは
+# 「答えない」を選ぶ割合（decline_ref、出所は assumptions.csv）だけで、答える割合＝1−答えない割合とする。
 
 read_assumptions <- function(path) {
   a <- read.csv(path, fileEncoding = "UTF-8", stringsAsFactors = FALSE)
   stopifnot(identical(names(a)[1:3], c("parameter", "value", "unit")),
             !anyDuplicated(a$parameter), !anyNA(a$value))
-  setNames(as.numeric(a$value), a$parameter)
+  A <- setNames(as.numeric(a$value), a$parameter)
+  stopifnot("decline_ref" %in% names(A), A[["decline_ref"]] >= 0, A[["decline_ref"]] < 1)
+  c(A, answer_share = 1 - A[["decline_ref"]])
 }
+
+# 精度を最も広く見積もる割合。二項の分散 p(1−p) は p＝0.5 で最大になるため、答えない割合が
+# どの値でも、95%区間の半幅はこの値で求めた幅を超えない。
+WIDEST_SHARE <- 0.5
 
 # 01　外部調査で裏付けられる「その時」（図表17） ---------------------------------
 # キザシの試算は、全店の案内（年18万件）を本人が選んだ時に行う前提である。そのうち、外部調査で
 # 投資の意向を確かめられる場面の案内を、場面ごとに
 #   当てはまる人の割合 × 時期が分かる割合 × 年の回数 × その場面で投資を考える人の割合
 # で積み上げる。外部調査の値（assumptions.csv の interest_*）は、当てはまる人全体のうち、その場面で
-# 投資を考える人の割合である。その場面で投資を考える方は、いつ診断に答えて登録すると置き、
-# 回答率（基準値）を上限とする。登録者1人あたりの回数は、外部調査の割合 ÷ 回答率（上限1）で求める。
+# 投資を考える人の割合である。いつ診断は手続きの中で全員に聞き、その場面で投資を考える方は
+# 「答えない」を選ばずに場面を登録すると置く（答える割合＝1−答えない割合を上限とする）。
+# 答えない割合が 1−（外部調査の割合の最大値）以下なら、件数は答えない割合によらない。
+# 控えめな確認として、答えない方が投資を考える方にも同じ割合でいる場合の件数も出す。
+# 登録者（答えた方）1人あたりの回数は、外部調査の割合 ÷ 答える割合（上限1）で求める。
 # 11月11日の会場アンケート（授業の受講者7人で、銀行の顧客ではない）は人数が少ないため
 # 試算には使わず、最後に登録した5人の割合（registered_share）と、六場面の質問で「聞きたい」を
 # 選んだ7人の割合（venue_yes_share）を比較のために残す。
@@ -85,7 +97,8 @@ moment_supply <- function(bank, practice_csv, A) {
     external_share = c(A[["interest_maturity"]], A[["interest_bonus"]], A[["interest_nisa"]],
                        A[["interest_kids_nisa"]], A[["interest_first_pay"]],
                        A[["interest_retirement"]], A[["interest_inheritance"]]),
-    response_base = A[["response_base"]],
+    decline_ref = A[["decline_ref"]],
+    answer_share = A[["answer_share"]],
     venue_yes_share = c(yes_share("mature"), yes_share("bonus"), yes_share("nisa"), NA, NA, NA, NA),
     venue_people = venue_people,
     registered_share = c(registered_share("mature"), registered_share("bonus"),
@@ -94,25 +107,30 @@ moment_supply <- function(bank, practice_csv, A) {
     stringsAsFactors = FALSE)
   core <- seq_len(nrow(parts)) <= 3L
   parts$asked_at_venue <- core
-  parts$chosen_share <- pmin(1, parts$external_share / A[["response_base"]])
+  a <- A[["answer_share"]]
+  parts$chosen_share <- pmin(1, parts$external_share / a)
   base <- with(parts, applies_share * observable_share * times_per_year)
-  parts$moments_per_registrant <- base * parts$chosen_share       # 試算に使う値
+  parts$moments_per_registrant <- base * parts$chosen_share       # 試算に使う値（答えた方1人あたり）
   parts$moments_venue_registered <- base * parts$registered_share # 参考：最後に登録した5人
   parts$moments_venue_yes <- base * parts$venue_yes_share         # 参考：会場の7人の「聞きたい」
   # 上限：当てはまる場面をすべての登録者が選ぶ場合
   parts$moments_upper <- base
-  # 外部調査で裏付けられる「その時」の案内（未保有者1人あたり・年、回答率は基準値）。
-  # その場面で投資を考える方は答えると置き、回答率を上限とする：当てはまる×時期×回数×min(回答率, 外部調査)。
-  parts$backed_calls_per_nonholder <- base * pmin(A[["response_base"]], parts$external_share)
+  # 外部調査で裏付けられる「その時」の案内（未保有者1人あたり・年）。その場面で投資を考える方は
+  # 答えると置き、答える割合を上限とする：当てはまる×時期×回数×min(答える割合, 外部調査)。
+  parts$backed_calls_per_nonholder <- base * pmin(a, parts$external_share)
   parts$backed_calls_per_year <- nrow(d) * parts$backed_calls_per_nonholder
-  # 回答率 r のときの登録者1人あたりの「その時」。その場面で投資を考える方は答えると置くため、
-  # 登録者の中の割合は min(1, 外部調査の割合 ÷ r)。案内件数（未保有者 × r × この値）は、
-  # r が外部調査の割合以上なら r によらない（答える人が増えても、増えるのはその場面を選ばない方）。
-  per_moment_at <- function(r) base * pmin(1, parts$external_share / r)
+  # 控えめな確認：答えない方が、その場面で投資を考える方にも同じ割合でいる場合（年）。
+  parts$backed_calls_if_decline_even <- nrow(d) * base * parts$external_share * a
+  # 答える割合 a のときの登録者1人あたりの「その時」。登録者の中の割合は min(1, 外部調査の割合 ÷ a)。
+  # 案内件数（未保有者 × a × この値）は、a が外部調査の割合以上なら a によらない
+  # （答える方が増えても、増えるのはその場面を選ばない方）。
+  per_moment_at <- function(a) base * pmin(1, parts$external_share / a)
   list(parts = parts, eligible = nrow(d),
        per_moment_at = per_moment_at,
-       per_registrant_at = function(r) sum(per_moment_at(r)),
-       response_floor = max(parts$external_share),
+       per_registrant_at = function(a) sum(per_moment_at(a)),
+       answer_floor = max(parts$external_share),
+       decline_limit = 1 - max(parts$external_share),
+       backed_calls_if_decline_even = sum(parts$backed_calls_if_decline_even),
        per_registrant = sum(parts$moments_per_registrant),
        per_registrant_core = sum(parts$moments_per_registrant[core]),
        per_registrant_venue = sum(parts$moments_venue_registered[core]),
@@ -129,38 +147,43 @@ economics_v2 <- function(A, supply) {
   N <- supply$eligible
   e <- supply$per_registrant
   presented <- slots * value_per_call(A[["booking_kizashi"]])
-  # 回答率は5%刻みに、低・基準・高（assumptions.csv の response_*）を加える。
-  grid <- expand.grid(response = sort(unique(round(c(seq(0.05, 1, by = 0.05), A[["response_low"]],
-                                                     A[["response_base"]], A[["response_high"]]), 6))),
+  # 答えない割合は0〜95%を5%刻みに、参考値（decline_ref）と件数が減り始める境（decline_limit）を加える。
+  dec <- sort(unique(round(c(seq(0, 0.95, by = 0.05), A[["decline_ref"]], supply$decline_limit), 6)))
+  grid <- expand.grid(decline = dec,
                       booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                                             A[["booking_kizashi_25x"]]))
-  grid$moment_calls <- N * grid$response * vapply(grid$response, supply$per_registrant_at, numeric(1))
+  grid$answer_share <- 1 - grid$decline
+  grid$moment_calls <- N * grid$answer_share * vapply(grid$answer_share, supply$per_registrant_at, numeric(1))
   grid$coverage_of_slots <- pmin(grid$moment_calls, slots) / slots
   grid$delta_fee_yen <- pmin(grid$moment_calls, slots) * value_per_call(grid$booking_at_moment)
   grid$delta_fee_manyen <- grid$delta_fee_yen / 10000
-  base_calls <- N * A[["response_base"]] * e   # ＝ supply$backed_calls
+  base_calls <- N * A[["answer_share"]] * e   # ＝ supply$backed_calls
   stopifnot(abs(base_calls - supply$backed_calls) < 1e-6 * supply$backed_calls)
   v12 <- value_per_call(A[["booking_kizashi"]])
   reconcile <- data.frame(
     step = c("キザシの試算：全店の案内18万件を本人が選んだ時に行い、予約率8%→12%（費用控除前）",
              "未保有者1人あたりの年間案内（案内枠18万件÷未保有者）",
-             sprintf("外部調査で裏付けられる『その時』の案内（年、七つの場面、回答率%g%%）",
-                     100 * A[["response_base"]]),
+             "外部調査で裏付けられる『その時』の案内（年、七つの場面）",
              "同・案内枠18万件に占める割合",
              "同・上乗せ手数料（予約率12%、費用控除前。キザシの試算の内数）",
+             "件数が減り始める答えない割合（1−外部調査の割合の最大値）",
+             "控えめな確認：答えない方が投資を考える方にも同じ割合でいる場合の案内（年）",
+             "参考：答えない方の案内を現行のままとした場合のキザシの試算（答えない割合は参考値）",
              "参考：満期・賞与・NISAの登録者1人あたりの『その時』（年、外部調査から）",
              "参考：同・会場で登録した5人の割合から（年）"),
     value = c(presented / 10000, slots / N, base_calls, 100 * base_calls / slots,
-              base_calls * v12 / 10000,
+              base_calls * v12 / 10000, 100 * supply$decline_limit,
+              supply$backed_calls_if_decline_even, presented * A[["answer_share"]] / 10000,
               supply$per_registrant_core, supply$per_registrant_venue),
-    unit = c("万円/年", "回/人・年", "件/年", "%", "万円/年", "回/人・年", "回/人・年"))
-  # 全員が答えても「その時」の案内は増えない（回答率が response_floor 以上なら同じ）。
+    unit = c("万円/年", "回/人・年", "件/年", "%", "万円/年", "%", "件/年", "万円/年",
+             "回/人・年", "回/人・年"))
+  # 答えない割合が decline_limit 以下なら「その時」の案内は変わらない。全員が答えた場合の上乗せと並べる。
   needed <- data.frame(
     booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
                           A[["booking_kizashi_25x"]]),
-    fee_at_full_response_manyen = pmin(N * supply$per_registrant_at(1), slots) * value_per_call(
+    fee_if_all_answer_manyen = pmin(N * supply$per_registrant_at(1), slots) * value_per_call(
       c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]], A[["booking_kizashi_25x"]])) / 10000,
-    response_floor = supply$response_floor)
+    decline_limit = supply$decline_limit)
   checks <- data.frame(
     metric = c("年間案内枠", "未保有者1人あたりの年間案内", "発表資料の前提が含む年間の初回購入率",
                "案内1件の上乗せ手数料（予約率12%）", "預金100万円の預金スプレッド（年）",
@@ -169,7 +192,7 @@ economics_v2 <- function(A, supply) {
               value_per_call(A[["booking_kizashi"]]), 1e6 * A[["deposit_spread"]],
               1e6 * A[["fee_rate"]], A[["fee_rate"]] / A[["deposit_spread"]]),
     unit = c("件/年", "件/人・年", "割合", "円/件", "円/年", "円", "年"))
-  list(economics_reconcile = reconcile, economics_response_grid = grid,
+  list(economics_reconcile = reconcile, economics_decline_grid = grid,
        economics_needed = needed, economics_checks = checks)
 }
 
@@ -203,7 +226,7 @@ adoption_cost <- function(A, supply) {
     stringsAsFactors = FALSE)
   items$manyen <- items$yen / 1e4
   slots <- A[["branches"]] * A[["calls_per_branch_month"]] * 12
-  calls <- supply$eligible * A[["response_base"]] * supply$per_registrant
+  calls <- supply$eligible * A[["answer_share"]] * supply$per_registrant   # ＝ supply$backed_calls
   fee_per_booking_unit <- A[["purchase_per_booking"]] * A[["ticket_yen"]] * A[["fee_rate"]]
   per_year <- function(initial, annual, years) annual + initial / years
   breakeven <- function(cost_per_year) A[["booking_current"]] + cost_per_year / (calls * fee_per_booking_unit)
@@ -221,7 +244,7 @@ adoption_cost <- function(A, supply) {
                "毎年の費用だけを賄う予約率の上昇幅",
                "見込む上昇（キザシの試算）", "見込む上昇÷回収に必要な上昇",
                "キザシの試算で初期費用を回収する期間",
-               "外部調査で裏付けられる「その時」の案内（回答率の基準値）",
+               "外部調査で裏付けられる「その時」の案内",
                "裏付けのある分の上乗せ手数料（予約率12%）",
                "裏付けのある分が年あたりの費用に占める割合",
                "裏付けのある分（予約率12%）−年あたりの費用",
@@ -269,14 +292,11 @@ monthly_load <- function(A, supply) {
                   retirement = rep(1 / 12, 12),
                   inheritance = rep(1 / 12, 12))
   stopifnot(nrow(shares) == nrow(p), all(abs(rowSums(shares) - 1) < 1e-12))
-  rows <- list()
-  for (r in c(A[["response_base"]], A[["response_high"]], 1)) {
-    calls <- per_branch * r * colSums(shares * supply$per_moment_at(r))
-    rows[[length(rows) + 1L]] <- data.frame(response = r, month = 1:12,
-                                            calls_per_branch = calls,
-                                            capacity = A[["calls_per_branch_month"]])
-  }
-  do.call(rbind, rows)
+  # 答えない割合が decline_limit 以下なら件数は同じため、参考値（decline_ref）の一通りだけを出す。
+  a <- A[["answer_share"]]
+  data.frame(decline = A[["decline_ref"]], month = 1:12,
+             calls_per_branch = per_branch * a * colSums(shares * supply$per_moment_at(a)),
+             capacity = A[["calls_per_branch_month"]])
 }
 
 # 05　試行で見分けられる差（図表21） ----------------------------------------------
@@ -295,14 +315,14 @@ pilot_power <- function(A, supply) {
   n_pilot <- A[["pilot_branches"]] * m
   e <- supply$per_registrant
   months <- A[["pilot_months"]]
-  effects <- expand.grid(response = c(A[["response_low"]], A[["response_base"]],
-                                      A[["response_high"]]),
-                         booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
-                                               A[["booking_kizashi_25x"]]))
+  # 答えない割合が decline_limit 以下なら効果は同じため、参考値（decline_ref）で求める。
+  a <- A[["answer_share"]]
+  effects <- data.frame(decline = A[["decline_ref"]], answer_share = a,
+                        booking_at_moment = c(A[["booking_kizashi"]], A[["booking_kizashi_2x"]],
+                                              A[["booking_kizashi_25x"]]))
   # 主指標は「初回購入のうち、購入から3か月後も保有している人」。対照群の基準値
   # （baseline_purchase_6m_*）も同じ定義で置いているため、効果にも3か月後の保有率を掛ける。
-  e_at <- vapply(effects$response, supply$per_registrant_at, numeric(1))
-  effects$purchase_effect_6m <- with(effects, response * e_at * months / 12 *
+  effects$purchase_effect_6m <- with(effects, answer_share * supply$per_registrant_at(a) * months / 12 *
                                        (booking_at_moment - A[["booking_current"]]) *
                                        A[["purchase_per_booking"]])
   effects$itt_effect_6m <- effects$purchase_effect_6m * A[["hold_3m"]]
@@ -338,40 +358,39 @@ pilot_power <- function(A, supply) {
         mde_individual(2 * p0, N * (1 - A[["holdout_share"]]), N * A[["holdout_share"]], A))
   }
   designs <- do.call(rbind, designs)
-  # 回答率は1か月目に、聞いた方全員で測れる。その精度（95%区間の半幅）。
-  response_precision <- data.frame(
+  # 答えない割合は1か月目に、聞いた方全員で測れる。その精度（95%区間の半幅）を、参考値と、
+  # 幅が最も広くなる50%（どの値でもこの幅以内）で示す。
+  decline_precision <- data.frame(
     invited = n_pilot / 2,
-    response = c(A[["response_low"]], A[["response_base"]], A[["response_high"]]),
-    half_width_95 = 1.96 * sqrt(c(A[["response_low"]], A[["response_base"]],
-                                  A[["response_high"]]) *
-                                  (1 - c(A[["response_low"]], A[["response_base"]],
-                                         A[["response_high"]])) / (n_pilot / 2)))
-  # 全店・12か月の設計で効果を見分けるのに必要な条件（回答率は基準値）。
+    decline = c(A[["decline_ref"]], WIDEST_SHARE),
+    basis = c("参考値", "最も広い場合（どの値でもこの幅以内）"),
+    half_width_95 = qnorm(0.975) * sqrt(c(A[["decline_ref"]], WIDEST_SHARE) *
+                                          (1 - c(A[["decline_ref"]], WIDEST_SHARE)) / (n_pilot / 2)))
+  # 全店・12か月の設計で効果を見分けるのに必要な条件（答えない割合は参考値。decline_limit 以下なら同じ）。
   #   booking_needed：3か月後の保有率を基準値としたとき、必要な「その時」の予約率
   #   hold_needed_at_2x：予約率が現行の2倍（16%）のとき、必要な3か月後の保有率
-  per_booking_point <- A[["response_base"]] * e * A[["purchase_per_booking"]]  # 12か月、予約率1単位あたり
+  per_booking_point <- A[["answer_share"]] * e * A[["purchase_per_booking"]]  # 12か月、予約率1単位あたり
   full12 <- designs[designs$design == "全店・2割を無作為対照（12か月）", ]
   thresholds <- data.frame(
     design = full12$design, baseline = full12$baseline, mde = full12$mde,
-    response = A[["response_base"]], hold_3m = A[["hold_3m"]],
+    decline = A[["decline_ref"]], hold_3m = A[["hold_3m"]],
     booking_needed = A[["booking_current"]] + full12$mde / (per_booking_point * A[["hold_3m"]]),
     hold_needed_at_2x = full12$mde /
       (per_booking_point * (A[["booking_kizashi_2x"]] - A[["booking_current"]])))
   # 聞く経路（付録D）。8支店の聞く側（半数）のうち、運用の期間に満期が来る方は満期の手続き
   # （お知らせ・窓口）で、それ以外の方はアプリ通知・メールで聞く。どちらも答えない選択ができる。
-  # 経路ごとの人数と、回答率の95%区間の半幅（回答率は基準値）。
+  # 経路ごとの人数と、答えない割合の95%区間の半幅（幅が最も広くなる50%で求める。どの値でもこの幅以内）。
   asked <- n_pilot / 2
   near <- asked * supply$parts$applies_share[supply$parts$moment == "定期預金の満期"] *
     A[["channel_window_months"]] / 12
-  r0 <- A[["response_base"]]
   invitation <- data.frame(
     channel = c("満期の手続き（お知らせ・窓口）", "アプリ通知・メール"),
     population = c("運用期間に満期が来る方", "それ以外の方"),
     people = c(near, asked - near),
-    response = r0)
-  invitation$half_width_95 <- qnorm(0.975) * sqrt(r0 * (1 - r0) / invitation$people)
+    share_for_width = WIDEST_SHARE)
+  invitation$half_width_95 <- qnorm(0.975) * sqrt(WIDEST_SHARE * (1 - WIDEST_SHARE) / invitation$people)
   list(pilot_expected_effects = effects, pilot_base_case = base_case, pilot_mde = designs,
-       pilot_response_precision = response_precision, pilot_thresholds = thresholds,
+       pilot_decline_precision = decline_precision, pilot_thresholds = thresholds,
        pilot_invitation = invitation)
 }
 
@@ -396,7 +415,9 @@ run_planning <- function(csv_path, practice_csv, assumptions_csv, output_dir,
                                              total_venue_registered = supply$per_registrant_venue,
                                              total_venue_yes = supply$per_respondent_venue_yes,
                                              total_upper = supply$per_registrant_upper,
-                                             total_backed_calls = supply$backed_calls)),
+                                             total_backed_calls = supply$backed_calls,
+                                             total_backed_if_decline_even = supply$backed_calls_if_decline_even,
+                                             decline_limit = supply$decline_limit)),
               economics_v2(A, supply),
               adoption_cost(A, supply),
               list(monthly_load = monthly_load(A, supply)),

@@ -7,11 +7,11 @@
 
 | 頁 | 図表 | 内容 | 出力ファイル | 関数 |
 |---|---|---|---|---|
-| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面・年約1.9万件＝案内枠の11%、4,320万円＝キザシの試算（全店の案内18万件を本人が選んだ時に行い予約率8%→12%）、467万円＝外部調査で裏付けられる分（内数）、費用 初期1,043万円・毎年327万円（単価は公開資料）、回収に必要な予約率の上昇0.5pt（見込む4ptの約8.1分の1）、0.35〜1.06pt） | 下記の各ファイル、`planning/cost_summary.csv` | — |
+| 2–3 | 要約 | 主要な数値（16倍、1,063人、7場面・年約2.0万件＝案内枠の11%、4,320万円＝キザシの試算（全店の案内18万件を本人が選んだ時に行い予約率8%→12%）、485万円＝外部調査で裏付けられる分（内数）、費用 初期1,043万円・毎年327万円（単価は公開資料）、回収に必要な予約率の上昇0.5pt（見込む4ptの約8.1分の1）、0.37〜1.10pt、答えない割合の精度±1.7pt以内） | 下記の各ファイル、`planning/cost_summary.csv` | — |
 | 5 | 図表1 | 今期の接触回数別の未保有者数と保有率、同じ時期で比べた比 | `robustness/contact_rates.csv`、`robustness/contact_mh.csv` | `contact_profile()` |
 | 6 | 図表3 | 20区間の保有率 | `bank/period20.csv`、`bank/audit.csv` | `run_analysis()` |
 | 6 | 図表4 | 区間別の60歳以上の割合 | `robustness/period_age.csv` | `period_age_profile()` |
-| 6 | 点検表 | 記録数・不明件数・不一致件数 | `bank/audit.csv` | `run_analysis()` |
+| 6 | 点検表・方針 | 記録数・不明件数・不一致件数。記録順を時期の代わりに使う根拠（連絡手段「不明」の97%が最初の6区間） | `bank/audit.csv` | `run_analysis()` |
 | 7 | 図表5・6 | 全体の比と同じ時期で比べた比（マンテル・ヘンツェル法） | `bank/mh_risk_ratio.csv`、`robustness/contact_mh.csv`、`bank/audit.csv` | `mh_ratio()` |
 | 8 | 図表7 | 発表の二つの問いと頑健性の確認R1〜R5（結果は各分析の出力を引用） | `robustness/roster_overlap3.csv`、`robustness/roster_stability.csv`、`bank/forward_totals.csv`、`robustness/forward_bootstrap.csv`、`planning/moment_supply.csv`、`planning/pilot_*.csv` | — |
 | 10 | 図表10 | 三つの名簿の年齢層別選定率 | `robustness/roster_age_rates3.csv` | `roster_options()` |
@@ -21,14 +21,14 @@
 | 12 | 図表14 | 三つの名簿の評価 | `bank/forward_totals.csv`、`robustness/*`、`bank/period_sensitivity.csv` | — |
 | 12 | 本文 | 入れ替わる層での予約率比較の検出力 | `planning/roster_test_power.csv` | `roster_test_power()` |
 | 13 | 図表15・16 | 会場の六場面と最終登録 | `operations/practice_scenes.csv`、`operations/practice_overview.csv` | `practice_summary()` |
-| 14 | 図表17 | 七つの場面ごとの当てはまる割合・時期が分かる割合・年の回数・外部調査の割合と、外部調査で裏付けられる案内（年19,459件、案内枠の10.8%）。注に満期・賞与・NISAの登録者1人あたり（外部調査2.41回、会場の5人1.86回） | `planning/moment_supply.csv`、`planning/economics_reconcile.csv`、`inputs/assumptions.csv` | `moment_supply()` |
-| 14 | 図表18 | 月別の、外部調査で裏付けられる案内（1支店、回答率19%） | `planning/monthly_load.csv` | `monthly_load()` |
+| 14 | 図表17 | 七つの場面ごとの当てはまる割合・時期が分かる割合・年の回数・外部調査の割合と、外部調査で裏付けられる案内（年20,189件、案内枠の11.2%）。注に、件数が減り始める答えない割合（68.5%）、答えない方が投資を考える方にも同じ割合でいる場合（年19,179件）、会場の登録（7人中5・4・3人） | `planning/moment_supply.csv`、`planning/economics_reconcile.csv`、`inputs/assumptions.csv` | `moment_supply()` |
+| 14 | 図表18 | 月別の、外部調査で裏付けられる案内（1支店。答えない割合が68.5%以下なら同じ） | `planning/monthly_load.csv` | `monthly_load()` |
 | 15 | 図表19 | 4,320万円の計算（キザシの試算：全店の案内18万件を本人が選んだ時に行い、予約率が8%から12%に上がる場合） | `operations/economics_base.csv` | `economics()` |
-| 15 | 図表20 | 予約率12・16・20%ごとの増収：キザシの試算（4,320万・8,640万・12,960万円）と、そのうち外部調査で裏付けられる分（467万・934万・1,401万円） | `planning/economics_response_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
-| 15 | 本文 | 裏付けのある分が費用（年536万円）に占める割合（約87%）、残りの約89%の案内は本人が選んだ時に行う分。回答率はアプリ内アンケートの中央値（19%） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
-| 14–15 | 本文 | 回答率と裏付けのある案内の件数（回答率31.5%以上で同じ。基準の19%では NISA・こどもNISA・初任給が回答率で頭打ち） | `planning/economics_needed.csv`（`response_floor`）、`planning/economics_response_grid.csv` | `moment_supply()`、`economics_v2()` |
-| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果（外部調査で裏付けられる案内だけで見た控えめな値）、見分けるのに必要な予約率と3か月後の保有率。本文にキザシの試算どおりの効果（6か月で約3.3pt） | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_response_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
-| 19 | 図表23の注・図表25 | 対照比較で測る効果（キザシ全体）と、設計の前提にした裏付けのある分（年467万円）、年あたりの費用（536万円） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
+| 15 | 図表20 | 予約率12・16・20%ごとの増収：キザシの試算（4,320万・8,640万・12,960万円）と、そのうち外部調査で裏付けられる分（485万・969万・1,454万円） | `planning/economics_decline_grid.csv`、`planning/economics_reconcile.csv` | `economics_v2()` |
+| 15 | 本文 | 裏付けのある分が費用（年536万円）に占める割合（約90%）、残りの約89%の案内は本人が選んだ時に行う分。答えない割合の参考値（5%）と、答えない方を現行の案内とした場合のキザシの試算（年4,104万円） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
+| 14–15 | 本文 | 答えない割合と裏付けのある案内の件数（答えない割合が68.5%以下なら同じ） | `planning/economics_needed.csv`（`decline_limit`）、`planning/economics_decline_grid.csv`、`planning/moment_supply.csv` | `moment_supply()`、`economics_v2()` |
+| 16 | 図表21 | 検証設計ごとの見分けられる差と想定効果（外部調査で裏付けられる案内だけで見た控えめな値）、見分けるのに必要な予約率と3か月後の保有率。本文にキザシの試算どおりの効果（6か月で約3.3pt） | `planning/pilot_mde.csv`、`planning/pilot_expected_effects.csv`、`planning/pilot_base_case.csv`、`planning/pilot_decline_precision.csv`、`planning/pilot_thresholds.csv` | `pilot_power()` |
+| 19 | 図表23の注・図表25 | 対照比較で測る効果（キザシ全体）と、設計の前提にした裏付けのある分（年485万円）、年あたりの費用（536万円） | `planning/economics_reconcile.csv`、`planning/cost_summary.csv` | `economics_v2()`、`adoption_cost()` |
 | 20 | 図表27 | トレードオフの根拠の数値 | `planning/economics_checks.csv` ほか | — |
 | 20 | 図表28 | 導入と運用の費用：項目別の初期・毎年の金額（単価は公開資料、量は本提案の見積もり） | `planning/cost_items.csv` | `adoption_cost()` |
 | 20 | 本文 | 回収の条件（年あたりの費用、予約率1ptあたりの上乗せ手数料、回収に必要な上昇0.5ptと見込む上昇4ptの比、3年で割った場合の0.62pt、開発費を半分〜2倍にした場合、キザシの試算での回収期間、裏付けのある分が費用に占める割合、参考として裏付けのある案内だけで回収できる予約率） | `planning/cost_summary.csv`、`planning/cost_sensitivity.csv` | `adoption_cost()` |
@@ -40,7 +40,7 @@
 | 26 | 付図B-1 | 記録区間の固定効果（区間1＝1のオッズ比） | `model/model_period_effects.csv` | `model_estimates()` |
 | 26 | 付表B-5 | 当てはまり（対数尤度・AIC・McFadden R²）と後続記録のAUC・AR | `model/model_fit.csv`、`model/forward_auc.csv` | `model_estimates()`、`forward_auc()` |
 | 27–28 | 付表C-1〜C-3 | 前提の一覧と、すべての値の出所・求め方 | `inputs/assumptions.csv`（入力。`source` 列）、算出の照合は `tests/verify_outputs.R` | `read_assumptions()` |
-| 29 | 付表D-2 | 聞く場面と経路：満期の手続きで聞く方（4か月で約169人）とアプリ・メールで聞く方（約3,011人）、回答率の精度 | `planning/pilot_invitation.csv` | `pilot_power()` |
+| 29 | 付表D-2 | 聞く場面と経路：満期の手続きで聞く方（4か月で約169人）とアプリ・メールで聞く方（約3,011人）、答えない割合の精度（どの値でも±7.5pt・±1.8pt以内） | `planning/pilot_invitation.csv` | `pilot_power()` |
 
 図表2・8・9・22〜24・26・29、付表A-1・D-1・E-1 は、分析の出力ではなく設計・計画・記録の表である（図表23の注と図表25は費用の試算を引用する）。
 
@@ -50,7 +50,7 @@
 
 | ファイル | 列 |
 |---|---|
-| `audit.csv` | `metric`・`value`。records、holders、nonholders、unknown_channel、unknown_income、history_disagreement（定期預金と前期接触の不一致）、nonholders_contacted_3plus、rate_contact1／3plus、first4500_rate／last4500_rate、last4500_share_age60／age30to59 |
+| `audit.csv` | `metric`・`value`。records、holders、nonholders、unknown_channel、unknown_channel_first6blocks_share（「不明」のうち最初の6区間にある割合）、unknown_channel_rate_first6blocks／after6blocks（最初の6区間とそれ以降の「不明」の割合）、unknown_income、history_disagreement（定期預金と前期接触の不一致）、nonholders_contacted_3plus、rate_contact1／3plus、first4500_rate／last4500_rate、last4500_share_age60／age30to59 |
 | `period20.csv` | `block`（1〜20）、`records`、`holders`、`rate` |
 | `mh_risk_ratio.csv` | `crude_rr`（全体の比）、`mh_rr`（同じ区間で比べた比）、`lower95`／`upper95`、`usable_blocks`、`comparison` |
 | `roster.csv` | `version`、`slots`、`common`、`left`（補正前だけ）、`entered`（補正後だけ） |
@@ -90,19 +90,19 @@
 
 | ファイル | 列 |
 |---|---|
-| `moment_supply.csv` | 七つの場面ごとの `applies_to`・`applies_share`（当てはまる割合）、`timing_from`・`observable_share`（時期が分かる割合）、`times_per_year`、`external_share`（当てはまる人のうちその場面で投資を考える人の割合。外部調査）、`response_base`、`asked_at_venue`（会場でも聞いた三つの場面）、`chosen_share`（登録者の中の割合＝`external_share`÷`response_base`）、`registered_share`・`registered_people`（最後に登録した5人の割合。比較）、`venue_yes_share`・`venue_people`（「聞きたい」を選んだ7人の割合。比較）、`moments_per_registrant`・`moments_venue_registered`・`moments_venue_yes`・`moments_upper`、`backed_calls_per_nonholder`・`backed_calls_per_year`（外部調査で裏付けられる案内）、合計（`total_per_registrant`、三つの場面の `total_per_registrant_core`・`total_venue_registered`・`total_venue_yes`、`total_backed_calls` ほか） |
-| `economics_reconcile.csv` | キザシの試算（4,320万円）、未保有者1人あたりの年間案内、外部調査で裏付けられる案内の件数・案内枠に占める割合・上乗せ手数料（内数）、満期・賞与・NISAの登録者1人あたりの回数（外部調査と会場の5人） |
-| `economics_response_grid.csv` | `response`×`booking_at_moment` の `moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
-| `economics_needed.csv` | 予約率ごとの、全員が答えた場合の裏付けのある分の上乗せと、件数が減り始める回答率（`response_floor`、外部調査の最大値31.5%） |
+| `moment_supply.csv` | 七つの場面ごとの `applies_to`・`applies_share`（当てはまる割合）、`timing_from`・`observable_share`（時期が分かる割合）、`times_per_year`、`external_share`（当てはまる人のうちその場面で投資を考える人の割合。外部調査）、`decline_ref`（答えない割合の参考値）・`answer_share`（答える割合＝1−答えない割合）、`asked_at_venue`（会場でも聞いた三つの場面）、`chosen_share`（登録者の中の割合＝`external_share`÷`answer_share`、上限1）、`registered_share`・`registered_people`（最後に登録した5人の割合。比較）、`venue_yes_share`・`venue_people`（「聞きたい」を選んだ7人の割合。比較）、`moments_per_registrant`・`moments_venue_registered`・`moments_venue_yes`・`moments_upper`、`backed_calls_per_nonholder`・`backed_calls_per_year`（外部調査で裏付けられる案内）、`backed_calls_if_decline_even`（控えめな確認：答えない方が投資を考える方にも同じ割合でいる場合）、合計（`total_per_registrant`、三つの場面の `total_per_registrant_core`・`total_venue_registered`・`total_venue_yes`、`total_backed_calls`・`total_backed_if_decline_even`）、`decline_limit`（件数が減り始める答えない割合） |
+| `economics_reconcile.csv` | キザシの試算（4,320万円）、未保有者1人あたりの年間案内、外部調査で裏付けられる案内の件数・案内枠に占める割合・上乗せ手数料（内数）、件数が減り始める答えない割合、控えめな確認（答えない方が同じ割合でいる場合の件数）、答えない方を現行の案内とした場合のキザシの試算、満期・賞与・NISAの登録者1人あたりの回数（外部調査と会場の5人） |
+| `economics_decline_grid.csv` | 答えない割合 `decline`（0〜95%の5%刻みと参考値・境）×`booking_at_moment` の `answer_share`、`moment_calls`、`coverage_of_slots`、`delta_fee_yen`／`delta_fee_manyen` |
+| `economics_needed.csv` | 予約率ごとの、全員が答えた場合の裏付けのある分の上乗せ（`fee_if_all_answer_manyen`）と、件数が減り始める答えない割合（`decline_limit`＝1−外部調査の最大値31.5%） |
 | `economics_checks.csv` | 年間案内枠、1人あたり案内回数、前提が含む年間初回購入率、預金スプレッドとの比較 |
-| `monthly_load.csv` | 回答率（基準19%・高36%・全員）ごとの、外部調査で裏付けられる案内の月別件数（1支店）と案内枠。回答率が場面の外部調査の割合以上なら、その場面の件数は同じ |
-| `pilot_expected_effects.csv` | 回答率×予約率ごとの想定効果（聞いた方あたり、外部調査で裏付けられる案内だけで見た控えめな値）。`purchase_effect_6m` は初回購入の増加、`itt_effect_6m`／`itt_effect_12m` は主指標（購入から3か月後も保有している初回購入）の増加＝購入の増加×`hold_3m` |
+| `monthly_load.csv` | 外部調査で裏付けられる案内の月別件数（1支店）と案内枠。答えない割合（`decline`）は参考値。68.5%以下なら件数は同じ |
+| `pilot_expected_effects.csv` | 予約率ごとの想定効果（答えない割合は参考値。68.5%以下なら同じ）（聞いた方あたり、外部調査で裏付けられる案内だけで見た控えめな値）。`purchase_effect_6m` は初回購入の増加、`itt_effect_6m`／`itt_effect_12m` は主指標（購入から3か月後も保有している初回購入）の増加＝購入の増加×`hold_3m` |
 | `pilot_base_case.csv` | 参考：キザシの試算どおり（聞いた方への案内がすべて本人が選んだ時、`calls_per_nonholder_year`＝年4.53回）の想定効果（予約率12・16・20%、6・12か月） |
 | `pilot_mde.csv` | 設計ごとの見分けられる最小の差（`horizon_months`、`baseline`、`icc`） |
-| `pilot_response_precision.csv` | 8支店で聞いた人数（列名 `invited`）での回答率の95%区間の半幅 |
+| `pilot_decline_precision.csv` | 8支店で聞いた人数（列名 `invited`）での答えない割合の95%区間の半幅。参考値と、幅が最も広くなる50%（どの値でもこの幅以内） |
 | `pilot_thresholds.csv` | 全店・2割対照・12か月の設計で、対照群の基準値ごとの `mde`、効果を見分けるのに必要な予約率（`booking_needed`、3か月後の保有は `hold_3m`）、予約率16%のときに必要な3か月後の保有率（`hold_needed_at_2x`） |
 | `roster_test_power.csv` | 入れ替わる層に一度ずつ案内したときに見分けられる予約率の差 |
-| `pilot_invitation.csv` | 聞く経路（`channel`、`population`）ごとの人数（`people`）、回答率の基準値、回答率の95%区間の半幅（`half_width_95`）。満期の手続きで聞くのは運用期間に満期が来る方だけで、どちらの経路でも答えない選択ができる |
+| `pilot_invitation.csv` | 聞く経路（`channel`、`population`）ごとの人数（`people`）、答えない割合の95%区間の半幅（`half_width_95`。幅が最も広くなる `share_for_width`＝0.5で求め、どの値でもこの幅以内）。満期の手続きで聞くのは運用期間に満期が来る方だけで、どちらの経路でも答えない選択ができる |
 | `cost_items.csv` | 導入と運用の費用（単価は公開資料、量は本提案の見積もり）：`item`、`timing`（初期／毎年）、`basis`（計算の内訳）、`yen`、`manyen` |
 | `cost_summary.csv` | `metric`・`value`・`unit`。初期費用、毎年の費用、回収期間、年あたりの費用、予約率1pt上昇あたりの上乗せ手数料（全店18万件）、費用を回収できる予約率の上昇幅（pt）とその水準、毎年の費用だけを賄う上昇幅、見込む上昇（4pt）と回収に必要な上昇の比、キザシの試算で初期費用を回収する期間、外部調査で裏付けられる案内の件数・上乗せ手数料・費用に占める割合・予約率12・16・20%での差し引き、参考として裏付けのある案内だけで回収できる予約率とその倍率、毎年の費用だけを賄う予約率 |
 | `cost_sensitivity.csv` | 開発費の倍率（0.5・1・2）×初期費用を割り振る年数（3・5年）ごとの初期費用、毎年の費用、年あたりの費用、裏付けのある案内だけで回収できる予約率（`breakeven_booking`）、回収に必要な予約率の上昇幅（全店18万件、`breakeven_bank_uplift_pt`） |

@@ -1,4 +1,4 @@
-"booking_at_moment","fee_at_full_response_manyen","response_floor"
-0.12,484.533384549703,0.315
-0.16,969.066769099406,0.315
-0.2,1453.60015364911,0.315
+"booking_at_moment","fee_if_all_answer_manyen","decline_limit"
+0.12,484.533384549703,0.685
+0.16,969.066769099406,0.685
+0.2,1453.60015364911,0.685
